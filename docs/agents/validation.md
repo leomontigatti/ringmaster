@@ -70,15 +70,8 @@ exist in `package.json` or in that index; check before running a guessed one.
 ## Hooks inside the session
 
 The project's agent hooks ([agent-configuration.md](./agent-configuration.md#session-hooks))
-run only in the harnesses that wire them, Claude Code and Codex. A Capy thread runs none
-of them, so there the session does their work itself: format each file it writes with
-`pnpm exec vp fmt <file>...`, run `pnpm install --frozen-lockfile` when `pnpm-lock.yaml`
-changed, and before it ends run `pnpm check`, `pnpm check:fallow` and `pnpm check:dupes`,
-reading the last two by exit code as [fallow.md](./fallow.md) says. Like the `Stop` hook, it
-runs them only when the working tree changed a TypeScript or JavaScript file, a
-`package.json` or a `tsconfig`, and skips the two fallow gates on a `prototype/*` branch.
-
-Where they do run, they run three of these checks for you:
+run in both harnesses T3 Code starts, Claude Code and Codex, and run three of these checks
+for you:
 
 - every file the agent writes is formatted;
 - the end of a turn is blocked while `pnpm check`'s lint or type check is red, or
