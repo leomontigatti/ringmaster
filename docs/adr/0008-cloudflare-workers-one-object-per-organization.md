@@ -44,4 +44,4 @@ SQLite has no row-level security or grants.
 - Dev needs no keys and no account: Miniflare runs the Worker and the objects locally,
   and with no Clerk key the app uses a dev sign-in.
 
-Governs: `wrangler.jsonc`, `src/organization/organization.ts`, `src/organization/organization-runtime.ts`
+Governs: `cloudflare.config.ts`, `src/organization/organization.ts`, `src/organization/organization-runtime.ts`

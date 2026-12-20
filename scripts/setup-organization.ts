@@ -30,7 +30,9 @@ if (!url || !organization || !name || !email || !password) {
 
 const secret = process.env.SETUP_SECRET;
 if (!secret) {
-  console.error("SETUP_SECRET is required: the value set with `wrangler secret put SETUP_SECRET`");
+  console.error(
+    "SETUP_SECRET is required: the value set with `pnpm exec cf workers secrets update SETUP_SECRET --worker ringmaster`",
+  );
   process.exit(1);
 }
 

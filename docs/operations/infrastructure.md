@@ -5,7 +5,7 @@ have no value and must not be guessed at.
 
 ## Shape
 
-One Cloudflare Worker, `ringmaster` (`wrangler.jsonc`), on Workers Paid, US$5/month
+One Cloudflare Worker, `ringmaster` (`cloudflare.config.ts`, [ADR-0010](../adr/0010-the-worker-builds-with-the-vite-plugin-2-and-deploys-with-cf.md)), on Workers Paid, US$5/month
 ([ADR-0008](../adr/0008-cloudflare-workers-one-object-per-organization.md)). It serves
 the app and holds one SQLite-backed Durable Object per organization (`ORGANIZATION`,
 class `Organization`), which keeps all of that organization's data and applies its own
@@ -57,9 +57,12 @@ One Clerk application per environment, created in Clerk's dashboard:
 
 ## Worker secrets
 
-Set with `pnpm exec wrangler secret put <NAME>`, which prompts for the value and
-deploys a new version with it. Never in `wrangler.jsonc`, the repository or a `.env`
-that is committed.
+Set with `pnpm exec cf workers secrets update <NAME> --worker ringmaster`, which deploys
+a new version with it; `pnpm exec cf workers secrets list --worker ringmaster` shows which
+are set. Never in `cloudflare.config.ts`, the repository or a `.env` that is committed.
+`cloudflare.config.ts` declares the two Clerk keys for a production build, so a deploy
+without them fails; `SETUP_SECRET` is not declared there and is set only while a setup is
+pending (ADR-0010).
 
 | Secret                  | What it does                                                                                                                        |
 | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
@@ -74,14 +77,16 @@ member.
 
 From a clean checkout of the commit to deploy, with `pnpm install` done:
 
-1. **Sign in to Cloudflare**: `pnpm exec wrangler login`, as the account that owns the
+1. **Sign in to Cloudflare**: `pnpm exec cf auth login`, as the account that owns the
    Worker.
-2. **Build and deploy**: `pnpm build`, then `pnpm exec wrangler deploy`. The build writes
-   the deploy config wrangler picks up. The first deploy creates the Worker, the
-   `ORGANIZATION` binding and the object class (the `v1` migration in `wrangler.jsonc`),
-   and prints the Worker's URL.
-3. **Set the secrets** (above): `CLERK_SECRET_KEY` and `CLERK_PUBLISHABLE_KEY` on the
-   first deploy, and `SETUP_SECRET` when an organization is to be created.
+2. **Build and deploy**: `pnpm exec cf deploy`, which builds in the `production` mode
+   (`.cloudflare/output`) and uploads and deploys a version; `--dry-run` builds and checks
+   without sending anything. The first deploy creates the Worker, the `ORGANIZATION`
+   binding and the object class (`exports` in `cloudflare.config.ts`), and prints the
+   Worker's URL. It needs the two Clerk keys, which cannot be set on a Worker that does
+   not exist yet: pass them with `--secrets-file <file>`, a file outside the checkout
+   deleted after, and keep them out of the shell, whose values would win.
+3. **Set `SETUP_SECRET`** (above) when an organization is to be created.
 4. **Create the organization** and its first admin:
 
    ```sh
@@ -93,19 +98,21 @@ From a clean checkout of the commit to deploy, with `pnpm install` done:
    The admin is created in Clerk and in the organization's member table, and must
    replace the starting password at first sign-in. A second run for the same
    organization changes nothing and says so. Then
-   `pnpm exec wrangler secret delete SETUP_SECRET`.
+   `pnpm exec cf workers secrets delete SETUP_SECRET --worker ringmaster`.
 
 5. **Check it**: sign in at `https://<worker url>/ingresar` as the admin.
 
 A later deploy is steps 2 and 5. A schema change ships with its migration, which each
 object applies on its next start; a migration on `main` is never edited.
 
-Rollback: `pnpm exec wrangler rollback` returns to the previous version. An object
+Rollback: `pnpm exec cf workers versions list --worker ringmaster` shows the versions;
+`pnpm exec cf workers deployments create` at 100% of the older one serves it again. An object
 that already ran a newer migration keeps its schema, so a rollback is only safe when
-the migration was additive.
+the migration was additive. A class added, deleted or renamed under `exports` is not
+undone by a rollback either (ADR-0010).
 
 To remove a deployed copy (a test or measurement deploy):
-`pnpm exec wrangler delete`. Check in Cloudflare's dashboard that the Worker and its
+`pnpm exec cf workers delete ringmaster`. Check in Cloudflare's dashboard that the Worker and its
 Durable Object namespace are gone, and delete that copy's Clerk application if it had its own.
 
 ## CPU
@@ -113,7 +120,7 @@ Durable Object namespace are gone, and delete that copy's Clerk application if i
 Workers Paid allows 30 s of CPU per request by default, configurable up to 5 minutes,
 and includes 10 million requests and 30 million CPU ms a month; beyond that, US$0.30 per
 million requests and US$0.02 per million CPU ms (ADR-0008). Watch a deploy's CPU in the
-Worker's metrics on Cloudflare's dashboard (`observability` is on in `wrangler.jsonc`).
+Worker's metrics on Cloudflare's dashboard (`observability` is on in `cloudflare.config.ts`).
 
 This app's CPU per request has not been measured yet. Measure a signed-in page and a
 server-function call on the first deploy: a page over the free plan's 10 ms is why the
@@ -134,7 +141,7 @@ numbers, free text a person typed and anything else identifying. Concretely:
 
 - do not log request or response bodies on the server path;
 - thrown error messages name the failure, never the record;
-- Workers logs (`observability` in `wrangler.jsonc`) are kept by Cloudflare: treat them
+- Workers logs (`observability` in `cloudflare.config.ts`; `pnpm exec cf observability tail` streams them) are kept by Cloudflare: treat them
   as containing no personal data by construction, not by filtering.
 
 Staff identities (names, emails, passwords) live in Clerk; only members have accounts,

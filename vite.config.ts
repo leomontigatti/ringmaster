@@ -13,6 +13,12 @@ import { devPort } from "./scripts/worktree-port.ts";
 // a port another server holds fails loudly instead of drifting to the next one.
 const port = devPort(process.cwd());
 
+// The browser suite's server (`playwright.config.ts`) names its own storage here,
+// and reads no `.env`: its variables come from the command that starts it, which
+// clears the rest, so a Clerk key in a local `.env` cannot switch the suite off
+// the dev sign-in.
+const e2eState = process.env.RINGMASTER_E2E_STATE;
+
 // Oxlint's correctness category, pinned rule by rule as errors: an Oxlint upgrade
 // adds a rule only through this list, and no rule sits as a warning nobody reads.
 // All but `unicorn/no-useless-spread`, which flags spreads that group values on purpose.
@@ -173,6 +179,7 @@ const sqlAsText: Plugin = {
 export default defineConfig({
   resolve: { tsconfigPaths: true },
   server: { port, strictPort: true },
+  envDir: e2eState === undefined ? undefined : false,
   // No app plugins under Vitest: the Worker and Start only serve and build, and
   // in a test run they warn on every file and keep the process from exiting.
   // The Worker runs in workerd (Miniflare in dev), its `ssr` environment.
@@ -181,14 +188,18 @@ export default defineConfig({
     : [
         sqlAsText,
         // The dev server runs offline: no binding reaches Cloudflare.
-        cloudflare({ viteEnvironment: { name: "ssr" }, remoteBindings: false }),
+        cloudflare({
+          viteEnvironment: { name: "ssr" },
+          remoteBindings: false,
+          persistState: e2eState === undefined ? true : { path: e2eState },
+        }),
         tailwindcss(),
         tanstackStart(),
         viteReact(),
       ],
 
   lint: {
-    ignorePatterns: ["dist/**", ".wrangler/**", ".tanstack/**", ...vendoredSkills, ...generated],
+    ignorePatterns: ["dist/**", ".cloudflare/**", ".tanstack/**", ...vendoredSkills, ...generated],
     plugins: ["react", "import", "typescript", "unicorn"],
     categories: { correctness: "off" },
     // The style guide's mechanical rules: `@shadcn/lint`, and `ui` for what it
@@ -478,7 +489,8 @@ export default defineConfig({
           sqlAsText,
           cloudflareTest({
             main: "./src/organization/test-worker.ts",
-            wrangler: { configPath: "./wrangler.jsonc" },
+            // The Worker as cloudflare.config.ts declares it, in its `test` mode (ADR-0010).
+            config: true,
             // Offline: no binding reaches Cloudflare.
             remoteBindings: false,
           }),

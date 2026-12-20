@@ -20,5 +20,5 @@ export const e2e = {
   port,
   origin: `http://localhost:${port}`,
   /** Where the served build keeps its Durable Objects' storage, wiped by `prepare.ts`. */
-  stateDirectory: ".wrangler/e2e-state",
+  stateDirectory: ".cloudflare/e2e-state",
 };
