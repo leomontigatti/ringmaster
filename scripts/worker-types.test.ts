@@ -29,7 +29,7 @@ describe("the committed Workers runtime types", () => {
     );
   });
 
-  test("reject generated output without the runtime types", () => {
+  test("reject generated output without the runtime marker", () => {
     expect(() => runtimeTypesOf("interface Env {}\n")).toThrow(/Runtime types generated/);
   });
 });

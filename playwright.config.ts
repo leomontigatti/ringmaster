@@ -14,7 +14,7 @@ import { e2e } from "./tests/e2e/environment.ts";
 const ci = Boolean(process.env.CI);
 
 /** `env` with every name the `e2e` build reads unset, before the server sets its own. */
-const cleared = ["env", ...localSecretNames.map((name) => `-u ${name}`)].join(" ");
+const withoutLocalSecrets = ["env", ...localSecretNames.map((name) => `-u ${name}`)].join(" ");
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -48,7 +48,7 @@ export default defineConfig({
     // keeps it off any `.env` (vite.config.ts), so a Clerk key in the shell or a
     // local file cannot switch the suite off the dev sign-in.
     command: [
-      cleared,
+      withoutLocalSecrets,
       `RINGMASTER_E2E_STATE=${e2e.stateDirectory}`,
       "DEV_SIGN_IN=true",
       `pnpm exec vp preview --port ${e2e.port} --strictPort`,

@@ -105,8 +105,9 @@ From a clean checkout of the commit to deploy, with `pnpm install` done:
 A later deploy is steps 2 and 5. A schema change ships with its migration, which each
 object applies on its next start; a migration on `main` is never edited.
 
-Rollback: `pnpm exec cf workers versions list --worker ringmaster` shows the versions;
-`pnpm exec cf workers deployments create` at 100% of the older one serves it again. An object
+Rollback: `pnpm exec cf workers versions list --worker ringmaster` shows the versions, and
+`pnpm exec cf workers deployments create --worker ringmaster --strategy percentage --versions '[{"version_id":"<older version id>","percentage":100}]'`
+serves the older one again. An object
 that already ran a newer migration keeps its schema, so a rollback is only safe when
 the migration was additive. A class added, deleted or renamed under `exports` is not
 undone by a rollback either (ADR-0010).
@@ -141,7 +142,7 @@ numbers, free text a person typed and anything else identifying. Concretely:
 
 - do not log request or response bodies on the server path;
 - thrown error messages name the failure, never the record;
-- Workers logs (`observability` in `cloudflare.config.ts`; `pnpm exec cf observability tail` streams them) are kept by Cloudflare: treat them
+- Workers logs (`observability` in `cloudflare.config.ts`; `pnpm exec cf observability tail --worker ringmaster` streams them) are kept by Cloudflare: treat them
   as containing no personal data by construction, not by filtering.
 
 Staff identities (names, emails, passwords) live in Clerk; only members have accounts,

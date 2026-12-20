@@ -106,12 +106,15 @@ blocking.
 ## Running the production build locally
 
 ```sh
-vp build --mode e2e                     # the production Worker, with the local names declared
-DEV_SIGN_IN=true pnpm exec vp preview   # the built Worker, with the dev sign-in
+vp build --mode e2e   # the production Worker, with the local names declared
+RINGMASTER_E2E_STATE=.cloudflare/preview-state DEV_SIGN_IN=true pnpm exec vp preview
 ```
 
 A build has no dev server, so without a Clerk key it refuses to serve unless
-`DEV_SIGN_IN` is `true`; the browser suite runs it that way. Only a build in the `e2e`
+`DEV_SIGN_IN` is `true`; the browser suite runs it that way. `RINGMASTER_E2E_STATE`
+keeps the preview off `.env` and `.dev.vars` and off the dev data (`vite.config.ts`);
+a Clerk key in the shell still wins over the dev sign-in (`src/server/caller.ts`), so
+unset `CLERK_SECRET_KEY` first if it is there. Only a build in the `e2e`
 mode declares `DEV_SIGN_IN` (`cloudflare.config.ts`): the `production` build that
 `cf deploy` uploads cannot carry it. A deployed Worker never
 sets it ([infrastructure.md](./infrastructure.md)).

@@ -460,7 +460,13 @@ export default defineConfig({
   },
 
   fmt: {
-    ignorePatterns: ["pnpm-lock.yaml", ".claude/worktrees/**", ...vendoredSkills, ...generated],
+    ignorePatterns: [
+      "pnpm-lock.yaml",
+      ".cloudflare/**",
+      ".claude/worktrees/**",
+      ...vendoredSkills,
+      ...generated,
+    ],
     semi: true,
     trailingComma: "all",
     sortPackageJson: false,

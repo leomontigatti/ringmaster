@@ -19,7 +19,7 @@ Workers tests read the same file (`cloudflareTest({ config: true })`).
 | Deploy                    | `pnpm build`, `wrangler deploy` | `cf deploy` (builds, then uploads and deploys a version)                                      |
 | Secrets                   | `wrangler secret put\|delete`   | `cf workers secrets update\|delete\|list`                                                     |
 | Rollback                  | `wrangler rollback`             | `cf workers versions list`, then `cf workers deployments create` at 100% of the older version |
-| Logs                      | `wrangler tail`                 | `cf observability tail`                                                                       |
+| Logs                      | `wrangler tail`                 | `cf observability tail --worker ringmaster`                                                   |
 | Runtime types             | `wrangler types`                | `cf workers types`, its runtime part kept (`pnpm types:generate`)                             |
 | The built Worker, locally | `wrangler dev --local`          | `vp preview` of a build in a local mode                                                       |
 
