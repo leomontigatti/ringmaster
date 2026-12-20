@@ -106,7 +106,7 @@ blocking.
 ## Running the production build locally
 
 ```sh
-vp build --mode e2e   # the production Worker, with the local names declared
+pnpm exec vp build --mode e2e   # the production Worker, with the local names declared
 RINGMASTER_E2E_STATE=.cloudflare/preview-state DEV_SIGN_IN=true pnpm exec vp preview
 ```
 

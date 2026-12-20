@@ -107,7 +107,10 @@ object applies on its next start; a migration on `main` is never edited.
 
 Rollback: `pnpm exec cf workers versions list --worker ringmaster` shows the versions, and
 `pnpm exec cf workers deployments create --worker ringmaster --strategy percentage --versions '[{"version_id":"<older version id>","percentage":100}]'`
-serves the older one again. An object
+serves the older one again. Cloudflare refuses that deployment when a secret changed
+since the older version (deleting `SETUP_SECRET` after a setup counts); `--bypass-deployment-checks`
+deploys it anyway, and the older version runs with the secrets it was deployed with: a
+deleted `SETUP_SECRET` comes back, so delete it again after. An object
 that already ran a newer migration keeps its schema, so a rollback is only safe when
 the migration was additive. A class added, deleted or renamed under `exports` is not
 undone by a rollback either (ADR-0010).
