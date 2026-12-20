@@ -13,7 +13,7 @@ import type { Organization } from "#/organization/organization.ts";
  * The Worker's bindings, vars and secrets, for the request side and the
  * organization's object alike: `Cloudflare.Env`, the type of every `env`
  * (`src/worker-env.d.ts`). Written by hand: nothing checks it against
- * `wrangler.jsonc` or the secrets a deploy sets.
+ * `cloudflare.config.ts` or the secrets a deploy sets.
  */
 export interface WorkerEnv {
   ORGANIZATION: DurableObjectNamespace<Organization>;
@@ -44,7 +44,7 @@ export function authMode(env: WorkerEnv, devServer: boolean): AuthMode {
     return "dev";
   }
   throw new Error(
-    "CLERK_SECRET_KEY is required outside dev: set it with `wrangler secret put CLERK_SECRET_KEY`",
+    "CLERK_SECRET_KEY is required outside dev: set it with `pnpm exec cf workers secrets update CLERK_SECRET_KEY --worker ringmaster`",
   );
 }
 

@@ -12,9 +12,9 @@ pnpm test:e2e                                  # the whole suite
 pnpm test:e2e tests/e2e/smoke.spec.ts          # one spec, while working on its flow
 ```
 
-Each run builds the app (`pnpm build`), clears the suite's own object storage
-(`prepare.ts`, `.wrangler/e2e-state`), and serves the build with `wrangler dev` on its
-own port, `PORT` plus 10000, with the dev sign-in (`playwright.config.ts`), so a run
+Each run builds the app in the `e2e` mode (`vp build --mode e2e`, the production Worker
+with the local names declared), clears the suite's own object storage (`prepare.ts`,
+`.cloudflare/e2e-state`), and serves the build with `vp preview` on its own port, `PORT` plus 10000, with the dev sign-in (`playwright.config.ts`), so a run
 never touches the dev data or a dev server. No keys or account are needed. The first run
 on a machine needs the browser: `pnpm exec playwright install --only-shell chromium`.
 

@@ -19,14 +19,14 @@ validation command, and CI does not run it.
 
 Data comes from the dev seed (`src/dev/seed.ts`), which fills the dev organization on the
 sign-in page's first load, never from a copy of production. It lives in the worktree's
-`.wrangler/state/`. Create the other rows the screen needs through the app, with made-up names.
+`.cloudflare/state/`. Create the other rows the screen needs through the app, with made-up names.
 
 ## Doctor
 
 When the launch fails, check in this order:
 
 - **An error on start from a migration**: the branch's to fix. To start from a fresh seed, stop
-  the server and delete this worktree's `.wrangler/state/`, never another worktree's.
+  the server and delete this worktree's `.cloudflare/state/`, never another worktree's.
 - **The Clerk sign-in instead of the dev one**: the worktree has a `.env` with Clerk keys, put
   there by hand or, in a worktree made before #124, linked from the main checkout. Leave it; the
   browser suite (`pnpm test:e2e`) always runs on the dev sign-in.

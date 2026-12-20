@@ -2,15 +2,19 @@ import process from "node:process";
 
 import { defineConfig, devices } from "@playwright/test";
 
+import { localSecretNames } from "./cloudflare.config.ts";
 import { e2e } from "./tests/e2e/environment.ts";
 
-// The browser suite (tests/e2e/README.md). `pnpm test:e2e` builds, clears the
-// suite's object storage (`tests/e2e/prepare.ts`), then runs this: the
-// production Worker served by `wrangler dev` with the dev sign-in, Chromium
+// The browser suite (tests/e2e/README.md). `pnpm test:e2e` builds in the `e2e`
+// mode, clears the suite's object storage (`tests/e2e/prepare.ts`), then runs
+// this: the built Worker served by `vp preview` with the dev sign-in, Chromium
 // only. The `setup` project signs each role in once; every spec starts signed
 // in from the state it saved.
 
 const ci = Boolean(process.env.CI);
+
+/** `env` with every name the `e2e` build reads unset, before the server sets its own. */
+const withoutLocalSecrets = ["env", ...localSecretNames.map((name) => `-u ${name}`)].join(" ");
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -39,15 +43,15 @@ export default defineConfig({
     },
   ],
   webServer: {
-    // `--env-file` reads an empty file, so a Clerk key in a local `.env` cannot
-    // switch the suite off the dev sign-in.
+    // The `e2e` build declares the local names (cloudflare.config.ts). The server
+    // clears them from its environment and sets its own, and `RINGMASTER_E2E_STATE`
+    // keeps it off any `.env` (vite.config.ts), so a Clerk key in the shell or a
+    // local file cannot switch the suite off the dev sign-in.
     command: [
-      "pnpm exec wrangler dev --local",
-      `--port ${e2e.port}`,
-      "--var DEV_SIGN_IN:true",
-      `--persist-to ${e2e.stateDirectory}`,
-      "--env-file /dev/null",
-      "--show-interactive-dev-session=false",
+      withoutLocalSecrets,
+      `RINGMASTER_E2E_STATE=${e2e.stateDirectory}`,
+      "DEV_SIGN_IN=true",
+      `pnpm exec vp preview --port ${e2e.port} --strictPort`,
     ].join(" "),
     url: `${e2e.origin}/ingresar`,
     reuseExistingServer: false,

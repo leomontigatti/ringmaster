@@ -30,7 +30,7 @@ dev organization's seeded members (`src/dev/world.ts`), and picking one signs in
 them. The dev organization is seeded on the sign-in page's first load
 (`src/dev/seed.ts`), the same in `pnpm dev` and in the production build the browser
 suite drives. The seed runs only on a fresh object, so an existing
-`.wrangler/state/` keeps what it was seeded with. Its data lives in `.wrangler/state/`;
+`.cloudflare/state/` keeps what it was seeded with. Its data lives in `.cloudflare/state/`;
 deleting that folder starts from a fresh seed.
 
 Everything runs offline: the dev server and the built Worker start with remote
@@ -39,7 +39,9 @@ bindings off, and with no Clerk key the object keeps its members' accounts local
 
 `.env` is optional and gitignored. `.env.example` lists every variable the app reads:
 the port, and the Clerk keys to sign in through Clerk locally instead of the dev
-sign-in.
+sign-in. A name reaches the Worker only when `cloudflare.config.ts` declares it in the
+`development` mode (ADR-0010). The dev server prints `Missing required secrets` for the
+declared names nothing sets; they are optional locally, and it serves.
 
 `pnpm install` installs the git hook dispatcher through `prepare`. To install without
 hooks (for example in CI or a container), set `VP_GIT_HOOKS=0`.
@@ -51,7 +53,7 @@ its own port, written to a gitignored `.env.local` by `scripts/worktree-port.ts`
 `pnpm dev` runs first. The port is chosen from the worktree's folder name and kept
 across runs; a port another worktree already claims is skipped. The browser suite
 serves on that port plus 10,000 (`tests/e2e/environment.ts`), so concurrent sessions'
-servers never collide. Each worktree keeps its own `.wrangler/` state.
+servers never collide. Each worktree keeps its own `.cloudflare/` state.
 `pnpm dev:url` prints the checkout's dev URL, writing the port first the way `pnpm dev`
 does when none is written yet.
 
@@ -104,12 +106,17 @@ blocking.
 ## Running the production build locally
 
 ```sh
-pnpm build
-pnpm exec wrangler dev --local --var DEV_SIGN_IN:true   # the built Worker, with the dev sign-in
+pnpm exec vp build --mode e2e   # the production Worker, with the local names declared
+RINGMASTER_E2E_STATE=.cloudflare/preview-state DEV_SIGN_IN=true pnpm exec vp preview
 ```
 
 A build has no dev server, so without a Clerk key it refuses to serve unless
-`DEV_SIGN_IN` is `true`; the browser suite runs it that way. A deployed Worker never
+`DEV_SIGN_IN` is `true`; the browser suite runs it that way. `RINGMASTER_E2E_STATE`
+keeps the preview off `.env` and `.dev.vars` and off the dev data (`vite.config.ts`);
+a Clerk key in the shell still wins over the dev sign-in (`src/server/caller.ts`), so
+unset `CLERK_SECRET_KEY` first if it is there. Only a build in the `e2e`
+mode declares `DEV_SIGN_IN` (`cloudflare.config.ts`): the `production` build that
+`cf deploy` uploads cannot carry it. A deployed Worker never
 sets it ([infrastructure.md](./infrastructure.md)).
 
 ## Stopping

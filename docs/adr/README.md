@@ -20,3 +20,5 @@ An ADR ends on a `Governs:` line naming the code it shapes, and the skill's
   Paid.
 - [ADR-0009: Staff sign in through Clerk, without Clerk Organizations](./0009-staff-sign-in-through-clerk.md) -
   organization and roles on the Clerk user; a sign-in or sign-out reloads every tab.
+- [ADR-0010: The Worker builds with the Vite plugin 2 and deploys with `cf`](./0010-the-worker-builds-with-the-vite-plugin-2-and-deploys-with-cf.md) -
+  `cloudflare.config.ts` the one Worker configuration, Wrangler gone; secrets declared by mode.

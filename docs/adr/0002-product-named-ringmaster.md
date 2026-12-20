@@ -21,4 +21,4 @@ The repository is `leomontigatti/ringmaster`. The Durable Object class,
 - The ADRs kept from rubens (0001, 0008, 0009) are rewritten to state the decisions
   as they apply here; rubens' git history keeps the originals.
 
-Governs: `wrangler.jsonc`, `package.json`, `ringmaster-session-changed`
+Governs: `cloudflare.config.ts`, `package.json`, `ringmaster-session-changed`
