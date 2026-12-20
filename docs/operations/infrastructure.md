@@ -114,7 +114,7 @@ when the older version had `SETUP_SECRET`, it comes back: delete it again after.
 that already ran a newer migration keeps its schema, so a rollback is only safe when
 the migration was additive. Cloudflare refuses a rollback across a class added, deleted or
 renamed under `exports` ([rollbacks](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/)),
-so such a change goes back only with a new deploy (ADR-0010).
+so such a change goes back only with a new deploy, and a deleted class's data does not come back (ADR-0010).
 
 To remove a deployed copy (a test or measurement deploy):
 `pnpm exec cf workers delete ringmaster`. Check in Cloudflare's dashboard that the Worker and its
