@@ -32,15 +32,16 @@ const Update = Schema.Struct({
 
 const Babysat = Schema.Struct({ ready: Schema.Boolean, note: Schema.String });
 
-// Local-time ISO week and whether the week's slot (Monday 10:00) has passed.
+// Local-time ISO week and whether the week's slot (Monday 10:00) has passed. The day count
+// runs on the local calendar dates in UTC, so a DST change between them shifts no week.
 const weekOf = (iso: string) => {
   const at = new Date(iso);
   const day = at.getDay() === 0 ? 7 : at.getDay(); // Monday 1 … Sunday 7
-  const thursday = new Date(at.getFullYear(), at.getMonth(), at.getDate() + 4 - day);
-  const jan1 = new Date(thursday.getFullYear(), 0, 1);
-  const week = Math.ceil(((thursday.getTime() - jan1.getTime()) / 86_400_000 + 1) / 7);
+  const thursday = Date.UTC(at.getFullYear(), at.getMonth(), at.getDate() + 4 - day);
+  const year = new Date(thursday).getUTCFullYear();
+  const week = Math.ceil(((thursday - Date.UTC(year, 0, 1)) / 86_400_000 + 1) / 7);
   return {
-    week: `${thursday.getFullYear()}-W${String(week).padStart(2, "0")}`,
+    week: `${year}-W${String(week).padStart(2, "0")}`,
     due: day > 1 || at.getHours() >= 10,
   };
 };
@@ -106,8 +107,9 @@ workflow(
           `See ${update.value.prUrl} through CI and review by the babysit-pr skill until it ` +
           `is ready to merge, as ${DOC} § The run, step 10, says. Do not merge it: the merge ` +
           `is Leo's. While you wait on checks or review, end your turn without submitting a ` +
-          `result. Submit { ready, note } once it is ready to merge, or when it is blocked on ` +
-          `something only Leo can decide (ready false, note says what). ${UNATTENDED}`,
+          `result. Submit { ready, note } whenever the skill reaches its report: ready true for ` +
+          `READY, ready false for any other verdict (BLOCKED, NEEDS YOU, CLOSED), the note ` +
+          `saying what blocks it. ${UNATTENDED}`,
       });
       babysat = result.value;
     }
