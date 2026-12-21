@@ -13,6 +13,10 @@ and no account: Miniflare runs the Worker and the organization objects locally
 - **Vite+ (`vp`)** is a dev dependency, so `pnpm <script>` and `pnpm exec vp` find it.
   A global install is optional.
 - **Git 2.32 or later**, for `vp staged` in the pre-commit hook.
+- **Python 3 and the shared agent workflow** at `~/.agents/workflow` (its `install.sh`), or
+  `AGENT_WORKFLOW_DIR` pointing at a checkout of `leomontigatti/agent-workflow`: the
+  pre-commit hook's `pnpm check:labels` reads the label set from its `labels/sync.py --names`,
+  and a commit fails without it ([scripts.md](./scripts.md)).
 - **gitleaks 8.30.1**: the pre-commit hook runs it when present, and only warns otherwise;
   CI runs it blocking, but the repo is public, so a leak CI catches is already pushed.
   Install instructions:
