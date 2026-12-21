@@ -53,7 +53,8 @@ Status of an entry:
   rather than skipping the slot as `daily` does past 10 minutes. `store.transaction` reads and
   sets `ringmaster/deps/claimed-week` atomically, so only one tick claims a week. An agent step's
   `returns` schema comes back as its value through `t3_submit_output`, and with `quiet` a
-  babysitting agent may end turns without a result while it waits on checks. An agent's
+  babysitting agent may end turns without a result while it waits on checks; `pullRequests.wait`
+  with `until: "merged"` confirms against GitHub the merge the `babysit` agent reports. An agent's
   `worktree` workspace from `origin/main` runs `t3.json`'s setup script. Evidence: none here yet,
   since it has not run; mirana's copy of the same shape has (its `workflow-weekly-deps`).
 - **Used by:** [dependency-updates.md](./dependency-updates.md) § The workflow

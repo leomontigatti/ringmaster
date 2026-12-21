@@ -26,20 +26,26 @@ the procedure is reviewed like code. Dependabot still bumps the action pins
      runs § The run, steps 0 to 10, and stops once the PR is open. It returns the PR's URL (none
      when nothing moved), the packages that moved, what was held back, the audit's findings and
      the pins behind.
-  2. `babysit`: the same thread babysits that PR until it is ready to merge (step 10), and leaves
-     the merge to Leo.
-  3. The run's result lists the PR, whether it is ready (or what blocks it), the packages that
-     moved, what was held back, the audit's findings and the pins behind.
+  2. `babysit`: the same thread babysits that PR and merges it under the standing merge
+     permission in the root `AGENTS.md` (step 10). A PR blocked on something only Leo can decide
+     is left for Leo, and the step's note says why.
+  3. `week-merged`: when `babysit` reports a merge, the workflow waits until GitHub shows the PR
+     as merged; a reported merge GitHub does not show stops the run.
+  4. The run's result lists the merged PR, the packages that moved, what was held back, the
+     audit's findings and the pins behind. A run whose PR was not merged stops with the reason
+     instead.
 - **Following a run:** Open workflows in T3's command palette, or `t3 workflow list` and
   `t3 workflow show <run>`. A run paused on a failed step goes on with `t3 workflow resume <run>`,
-  which runs that step again; `t3 workflow cancel <run>` stops it.
+  which runs that step again; `t3 workflow cancel <run>` stops it. A run stopped because its PR
+  was not merged names the reason, and the PR waits for Leo.
 - **The fallback:** should Labs workflows stop running, a T3 scheduled task does the same week:
   every Monday at 10:00, bound to no thread, so each run gets a new worktree thread, with this
   prompt:
 
   > Update the npm dependencies by docs/agents/dependency-updates.md § The run. This run is
-  > unattended: there is no user to ask, so make every call yourself and leave the merge to the
-  > user.
+  > unattended: there is no user to ask, so make every call yourself. Merge the PR under the
+  > standing merge permission in AGENTS.md once it qualifies; one blocked on something only the
+  > user can decide stays for the user.
 
 ## The run
 
@@ -106,9 +112,10 @@ as a whole: there are no seams to test first, only the steps below.
     the skills that changed, a new or widened instruction in a changed skill (it is instructions
     agents will follow, so it is read as such), the packages held back, the audit's findings and
     the pins behind. The review tier is the one `review.py tier` prints. Then the PR is babysat
-    by the `babysit-pr` skill until it is ready to merge, and the merge is left to the user. In
-    the workflow, the `update` agent stops once the PR is open, and the `babysit` step does this
-    in the same thread.
+    by the `babysit-pr` skill until it is ready to merge, and merged under the standing merge
+    permission in the root `AGENTS.md`; one blocked on something only Leo can decide waits for
+    Leo, and the run says why. In the workflow, the `update` agent stops once the PR is open, and
+    the `babysit` step does this in the same thread.
 
 ## What stays by hand
 
