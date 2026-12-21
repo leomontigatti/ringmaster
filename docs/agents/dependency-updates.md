@@ -1,18 +1,41 @@
 # Dependency updates
 
-The npm packages are bumped by a weekly T3 scheduled task, not by Dependabot: a bump often needs
+The npm packages are bumped by a weekly T3 Labs workflow, not by Dependabot: a bump often needs
 an edit beside it (an override, a skill copy, a code fix), and Dependabot can only bump. This file
-is the task's procedure; the T3 task's prompt only points here, so the procedure is reviewed like
-code. Dependabot still bumps the action pins ([ci.md](../operations/ci.md#pins)).
+is the run's procedure; the workflow only orders its steps and its agents' briefs point here, so
+the procedure is reviewed like code. Dependabot still bumps the action pins
+([ci.md](../operations/ci.md#pins)).
 
-## The scheduled task
+## The workflow
 
-- **Where:** T3 on the user's own machine, project `ringmaster`, every Monday at 10:00 local time. It runs only
-  while that machine and T3 are up; a missed week is caught up by the next run, since every run
-  updates to the newest versions.
-- **What it does:** the task is bound to no thread, so T3 starts each run in a new thread, and
-  `t3.json`'s `defaultThreadEnvMode: worktree` gives that thread its own worktree and branch,
-  set up by the `t3.json` setup script. That thread is the run. Its prompt in T3:
+- **Where:** T3 on the user's laptop, with Labs → Workflows on. The installed file is
+  `~/.t3/workflows/ringmaster-deps.ts`; its reviewed copy is
+  [ringmaster-deps.ts.txt](../operations/t3-workflows/ringmaster-deps.ts.txt), kept as text so the
+  type check, lint, formatting and fallow skip it (it uses T3's globals, which it does not
+  declare). The two must match byte for byte: a change goes through a PR to the copy, then is
+  copied to `~/.t3/workflows/`, and `cmp` of the two prints nothing.
+- **When:** it ticks every hour (`every("1 hour")`), and only while the laptop and T3 are up. Its
+  `claim` step lets the first tick from Monday 10:00 local time through Sunday claim that ISO
+  week, in a store transaction on the key `ringmaster/deps/claimed-week`; every other tick skips,
+  and skipped runs stay out of run lists. It does not use a `daily` trigger: that skips a slot
+  missed by more than 10 minutes, so a laptop asleep at 10:00 would lose the week. An hourly tick
+  collapses the downtime into one run, which then claims the week. A week missed whole is caught
+  up by the next one, since every run updates to the newest versions.
+- **The steps:**
+  1. `update`: an agent in a new worktree from `origin/main`, set up by the `t3.json` setup script,
+     runs § The run, steps 0 to 10, and stops once the PR is open. It returns the PR's URL (none
+     when nothing moved), the packages that moved, what was held back, the audit's findings and
+     the pins behind.
+  2. `babysit`: the same thread babysits that PR until it is ready to merge (step 10), and leaves
+     the merge to Leo.
+  3. The run's result lists the PR, whether it is ready (or what blocks it), the packages that
+     moved, what was held back, the audit's findings and the pins behind.
+- **Following a run:** Open workflows in T3's command palette, or `t3 workflow list` and
+  `t3 workflow show <run>`. A run paused on a failed step goes on with `t3 workflow resume <run>`,
+  which runs that step again; `t3 workflow cancel <run>` stops it.
+- **The fallback:** should Labs workflows stop running, a T3 scheduled task does the same week:
+  every Monday at 10:00, bound to no thread, so each run gets a new worktree thread, with this
+  prompt:
 
   > Update the npm dependencies by docs/agents/dependency-updates.md § The run. This run is
   > unattended: there is no user to ask, so make every call yourself and leave the merge to the
@@ -20,8 +43,8 @@ code. Dependabot still bumps the action pins ([ci.md](../operations/ci.md#pins))
 
 ## The run
 
-The thread runs these in its own worktree. It does not call the `implement` skill as a whole:
-there are no seams to test first, only the steps below.
+Each agent of the workflow runs its steps in its own worktree. None calls the `implement` skill
+as a whole: there are no seams to test first, only the steps below.
 
 0. **Start from `origin/main`**: `git fetch origin && git merge --ff-only origin/main`, then
    `pnpm install --frozen-lockfile`. The worktree T3 makes can start from a commit behind
@@ -77,15 +100,15 @@ there are no seams to test first, only the steps below.
    `curl -s https://pypi.org/pypi/zizmor/json | jq -r .info.version`; the newest Node in the
    `.nvmrc` major from `https://nodejs.org/dist/index.json`; `pnpm view 'pnpm@<major>' version`
    for the major `packageManager` names. A new major of any of them is reported as one.
-10. **Open the PR**, or end without one when steps 1 to 5 changed nothing; the thread's last
-    message then carries the audit's findings and the pins behind, since there is no PR to hold
-    them. One PR titled `build(deps): update the npm dependencies for the week of <date>`,
+10. **Open the PR**, or end without one when steps 1 to 5 changed nothing; the run's result
+    then carries the audit's findings and the pins behind, since there is no PR to hold them. One PR titled `build(deps): update the npm dependencies for the week of <date>`,
     written by the `pr` skill. Its `## Review` record lists the packages that moved (from, to),
     the skills that changed, a new or widened instruction in a changed skill (it is instructions
     agents will follow, so it is read as such), the packages held back, the audit's findings and
-    the pins behind. The review tier is the one `review.py tier` prints. Then this thread
-    babysits the PR by the `babysit-pr` skill until it is ready to merge, and leaves the merge
-    to the user.
+    the pins behind. The review tier is the one `review.py tier` prints. Then the PR is babysat
+    by the `babysit-pr` skill until it is ready to merge, and the merge is left to the user. In
+    the workflow, the `update` agent stops once the PR is open, and the `babysit` step does this
+    in the same thread.
 
 ## What stays by hand
 
