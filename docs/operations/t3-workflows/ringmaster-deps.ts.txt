@@ -1,0 +1,126 @@
+// ringmaster's weekly dependency update as a T3 Labs workflow.
+// Installed at ~/.t3/workflows/ringmaster-deps.ts; the reviewed copy is
+// docs/operations/t3-workflows/ringmaster-deps.ts.txt in the repo, and the two must match.
+//
+// Procedure: ringmaster/docs/agents/dependency-updates.md § The run. This file only orders
+// the steps and checkpoints them; the procedure stays in the repo, reviewed like code.
+//
+// Why `every("1 hour")` and not `daily("10:00", { weekdays: [1] })`: `daily` skips a slot
+// missed by more than 10 minutes, so a sleeping laptop loses the week. An hourly tick
+// collapses downtime into one run, and the `claim` step lets only the first tick from
+// Monday 10:00 on through Sunday start the week's run; every other tick is skipped,
+// and skipped runs stay out of run lists.
+
+const { workflow, step, agent, skip, title, tags, subject, every, store, Tick } = T3;
+
+const PROJECT = "/home/poto/.t3/projects/ringmaster";
+const DOC = "docs/agents/dependency-updates.md";
+const UNATTENDED =
+  "This run is unattended: there is no user to ask, so make every call yourself. " +
+  "When you are done, submit your result with t3_submit_output.";
+
+// The ISO week ("2026-W52") a week's run is claimed under.
+const claimed = store.entry("ringmaster/deps/claimed-week", Schema.String);
+
+const Update = Schema.Struct({
+  prUrl: Schema.NullOr(Schema.String),
+  moved: Schema.Array(Schema.String),
+  heldBack: Schema.Array(Schema.String),
+  auditFindings: Schema.Array(Schema.String),
+  pinsBehind: Schema.Array(Schema.String),
+});
+
+const Babysat = Schema.Struct({ ready: Schema.Boolean, note: Schema.String });
+
+// Local-time ISO week and whether the week's slot (Monday 10:00) has passed.
+const weekOf = (iso: string) => {
+  const at = new Date(iso);
+  const day = at.getDay() === 0 ? 7 : at.getDay(); // Monday 1 … Sunday 7
+  const thursday = new Date(at.getFullYear(), at.getMonth(), at.getDate() + 4 - day);
+  const jan1 = new Date(thursday.getFullYear(), 0, 1);
+  const week = Math.ceil(((thursday.getTime() - jan1.getTime()) / 86_400_000 + 1) / 7);
+  return {
+    week: `${thursday.getFullYear()}-W${String(week).padStart(2, "0")}`,
+    due: day > 1 || at.getHours() >= 10,
+  };
+};
+
+workflow(
+  "ringmaster-deps",
+  {
+    version: 1,
+    payload: Tick,
+    triggers: [every("1 hour")],
+    concurrency: 1,
+  },
+  Effect.fn(function* (tick) {
+    // 1. Claim the week, atomically, so a paused run is not started again next hour.
+    const claim = yield* step(
+      "claim",
+      { returns: Schema.Struct({ week: Schema.String, mine: Schema.Boolean }) },
+      Effect.gen(function* () {
+        const { week, due } = weekOf(tick.scheduledAt);
+        if (!due) return { week, mine: false };
+        return yield* store.transaction(
+          Effect.gen(function* () {
+            const current = yield* claimed.get;
+            if (Option.isSome(current) && current.value === week) return { week, mine: false };
+            yield* claimed.set(week);
+            return { week, mine: true };
+          }),
+        );
+      }),
+    );
+    if (!claim.mine) return yield* skip(`not due, or ${claim.week} already claimed`);
+
+    yield* title(`ringmaster dependencies ${claim.week}`);
+    yield* tags(["ringmaster", "deps"]);
+
+    // 2. Steps 0–10 up to opening the PR. No babysitting here, so the PR is checkpointed.
+    const update = yield* agent("update", {
+      project: PROJECT,
+      workspace: { type: "worktree", baseRef: "origin/main", startFromOrigin: true },
+      runtimeMode: "full-access",
+      title: `deps ${claim.week}`,
+      timeout: "3 hours",
+      returns: Update,
+      brief:
+        `Update the npm dependencies by ${DOC} § The run, steps 0 to 10, but stop once the ` +
+        `step 10 PR is open: do not babysit or merge it; a later step of this workflow ` +
+        `babysits it. Open the issues steps 7 and 8 call for as the doc says. Return prUrl ` +
+        `(null when steps 1 to 5 changed nothing), moved (each package that moved, ` +
+        `"<package> <from> → <to>"), heldBack (packages held back, each with why and its ` +
+        `issue), auditFindings (step 8), and pinsBehind (step 9). ${UNATTENDED}`,
+    });
+
+    // 3. Bring the week's PR to ready. The merge is Leo's: AGENTS.md grants no merge.
+    let babysat: typeof Babysat.Type | null = null;
+    if (update.value.prUrl !== null) {
+      yield* subject(update.value.prUrl);
+      const result = yield* agent("babysit", {
+        thread: update.thread,
+        timeout: "4 hours",
+        quiet: "45 minutes",
+        returns: Babysat,
+        brief:
+          `See ${update.value.prUrl} through CI and review by the babysit-pr skill until it ` +
+          `is ready to merge, as ${DOC} § The run, step 10, says. Do not merge it: the merge ` +
+          `is Leo's. While you wait on checks or review, end your turn without submitting a ` +
+          `result. Submit { ready, note } once it is ready to merge, or when it is blocked on ` +
+          `something only Leo can decide (ready false, note says what). ${UNATTENDED}`,
+      });
+      babysat = result.value;
+    }
+
+    return {
+      week: claim.week,
+      pr: update.value.prUrl,
+      ready: babysat?.ready ?? null,
+      note: babysat?.note ?? "no PR: steps 1 to 5 changed nothing",
+      moved: update.value.moved,
+      heldBack: update.value.heldBack,
+      auditFindings: update.value.auditFindings,
+      pinsBehind: update.value.pinsBehind,
+    };
+  }),
+);
