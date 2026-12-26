@@ -369,10 +369,7 @@ function blankDataSpans(text: string): string {
  * would otherwise open a string that runs to the end of the file and hide every
  * comment after it.
  */
-function scanSource(contents: string): {
-  comments: SourceSpan[];
-  strings: SourceSpan[];
-} {
+function scanSource(contents: string) {
   const comments: SourceSpan[] = [];
   const strings: SourceSpan[] = [];
   let index = 0;
@@ -507,22 +504,26 @@ function skipStringLiteral(input: { contents: string; quote: string; start: numb
  * of them is still recognised as the single data span it is.
  */
 function mergeAdjacentLineComments(spans: SourceSpan[], contents: string): SourceSpan[] {
-  return spans.reduce<SourceSpan[]>((merged, span) => {
+  const merged: SourceSpan[] = [];
+
+  for (const span of spans) {
     const previous = merged.at(-1);
+    const between = previous
+      ? contents.slice(previous.startIndex + previous.text.length, span.startIndex)
+      : "";
 
-    if (!previous?.text.startsWith("//") || !span.text.startsWith("//")) {
-      return [...merged, span];
+    if (
+      previous?.text.startsWith("//") &&
+      span.text.startsWith("//") &&
+      /^\n[ \t]*$/.test(between)
+    ) {
+      previous.text += `${between}${span.text}`;
+    } else {
+      merged.push(span);
     }
+  }
 
-    const between = contents.slice(previous.startIndex + previous.text.length, span.startIndex);
-
-    if (!/^\n[ \t]*$/.test(between)) {
-      return [...merged, span];
-    }
-
-    previous.text += `${between}${span.text}`;
-    return merged;
-  }, []);
+  return merged;
 }
 
 /**
@@ -1128,9 +1129,10 @@ function collectScannedYaml(rootDirectory: string): string[] {
 
   return [
     ...rootYaml,
-    ...hashCommentRootFiles
-      .map((fileName) => path.join(rootDirectory, fileName))
-      .filter((filePath) => existsSync(filePath)),
+    ...hashCommentRootFiles.flatMap((fileName) => {
+      const filePath = path.join(rootDirectory, fileName);
+      return existsSync(filePath) ? [filePath] : [];
+    }),
     ...scannedYamlDirectories.flatMap((directory) =>
       collectSourceFiles({
         directoryPath: path.join(rootDirectory, directory),

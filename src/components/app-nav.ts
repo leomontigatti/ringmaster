@@ -42,12 +42,10 @@ const groups: { label: string; items: (NavLink | NavFolder)[] }[] = [
 /** The groups and links `roles` see; a group left with no link is dropped. */
 export function navFor(roles: readonly Role[]) {
   const isAdmin = roles.includes("admin");
-  return groups
-    .map((group) => ({
-      label: group.label,
-      items: group.items.filter((item) => isAdmin || !item.adminOnly),
-    }))
-    .filter((group) => group.items.length > 0);
+  return groups.flatMap((group) => {
+    const items = group.items.filter((item) => isAdmin || !item.adminOnly);
+    return items.length > 0 ? [{ label: group.label, items }] : [];
+  });
 }
 
 /** Whether `pathname` is the link's page or one under it. */

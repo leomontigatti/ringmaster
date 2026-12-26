@@ -1,24 +1,25 @@
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { parseEnv } from "node:util";
 
 import { describe, expect, it } from "vite-plus/test";
 
-import { choosePort, devPort, parseEnvPort, renderEnvLocal } from "./worktree-port.ts";
+import { choosePort, devPort, parseEnvPort, renderEnvLocal, withPort } from "./worktree-port.ts";
 
 describe("choosePort", () => {
   it("is stable for the same worktree", () => {
-    const first = choosePort("t3-a", new Set());
+    const first = choosePort("feat-a", new Set());
 
-    expect(choosePort("t3-a", new Set())).toBe(first);
+    expect(choosePort("feat-a", new Set())).toBe(first);
     expect(first).toBeGreaterThanOrEqual(5200);
     expect(first).toBeLessThan(6000);
   });
 
   it("steps past a port another worktree already claims", () => {
-    const taken = choosePort("t3-a", new Set());
+    const taken = choosePort("feat-a", new Set());
 
-    expect(choosePort("t3-a", new Set([taken]))).toBe(taken === 5999 ? 5200 : taken + 1);
+    expect(choosePort("feat-a", new Set([taken]))).toBe(taken === 5999 ? 5200 : taken + 1);
   });
 });
 
@@ -27,8 +28,28 @@ describe("renderEnvLocal / parseEnvPort", () => {
     expect(parseEnvPort(renderEnvLocal(5321))).toBe(5321);
   });
 
-  it("reads no port from a file without one", () => {
-    expect(parseEnvPort('OTHER="x"\n')).toBeUndefined();
+  it("adds the port to a file that sets other variables, keeping them", () => {
+    const content = withPort('OTHER="x"', 5321);
+
+    expect(content.split("\n")[0]).toBe('OTHER="x"');
+    expect(parseEnvPort(content)).toBe(5321);
+  });
+
+  it("puts the project's worktree settings under those the file has, which win", () => {
+    const content = withPort('MINE="kept"', 5321, 'MINE="default"\nFAKE="true"');
+
+    expect(parseEnv(content)).toEqual({ MINE: "kept", FAKE: "true", PORT: "5321" });
+  });
+
+  it.each(["PORT=5331", "PORT = 5331 # mine", "PORT='5331'", "export PORT=5331"])(
+    "reads a port written by hand as %s",
+    (line) => {
+      expect(parseEnvPort(`${line}\n`)).toBe(5331);
+    },
+  );
+
+  it.each(['OTHER="x"\n', 'NOTE="one\nPORT=5331\ntwo"\n'])("reads no port from %j", (content) => {
+    expect(parseEnvPort(content)).toBeUndefined();
   });
 });
 

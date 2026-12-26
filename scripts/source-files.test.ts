@@ -59,6 +59,18 @@ describe("collectSourceFiles", () => {
     expect(collected()).toEqual(["a.md"]);
   });
 
+  // The lint tests write probes for one `vp lint` run and remove them straight
+  // after (tests/lint/lint.test-support.ts): a scan running beside them listed one,
+  // then failed reading it once it was gone.
+  test("skips the folder a lint test writes its probes in, and no other name like it", () => {
+    write("a.md");
+    write("tests/lint/.probes-object-123/src/organization/b.md");
+    write(".probes-notes/b.md");
+    write("lint-probe.md");
+
+    expect(collected()).toEqual([".probes-notes/b.md", "a.md", "lint-probe.md"]);
+  });
+
   test("does not descend into a clone, whose `.git` is a directory", () => {
     write("a.md");
     write("vendor/repo/.git/HEAD", "ref: refs/heads/master\n");

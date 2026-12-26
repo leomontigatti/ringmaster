@@ -1,0 +1,34 @@
+# Test-protection gate. A PR cannot get green by deleting or weakening the tests main
+# already has: `pnpm check:test-edits` is the whole rule (a test file deleted, fewer
+# test cases in one, or a skip, `only`, `todo`, expected failure or run condition
+# added), and this file only runs it.
+#
+# Its own workflow rather than a job in `ci.yml`, for one reason: the override is the
+# `allow-test-edits` label, which only the owner adds, and `labeled`/`unlabeled` re-judge
+# the PR when it changes. Those events in `ci.yml` would rerun the whole suite. Like
+# `pr-title`, every run checks, and the job is cheap: no install, Node alone runs the
+# script, which imports only `node:` builtins and calls git.
+#
+# The job itself is shared (leomontigatti/stack). Branch protection:
+# `test-edits / test-edits` is meant to be a required context on `main`. That is a repo
+# setting outside this repo; this file only produces the check.
+name: Test edits
+
+on:
+  pull_request:
+    branches: [main]
+    # `opened`, `reopened` and `synchronize` keep the check present on every new
+    # head, so the required context is never missing; `labeled` and `unlabeled` are
+    # the reason this workflow exists.
+    types: [opened, reopened, synchronize, labeled, unlabeled]
+
+# Reads the repository and nothing else (zizmor `excessive-permissions`).
+permissions:
+  contents: read
+
+# No `concurrency`, as in `pr-title.yml`: GitHub does not order runs entering a
+# group, so an older run could cancel the newest one and leave `test-edits` cancelled.
+
+jobs:
+  test-edits:
+    uses: leomontigatti/stack/.github/workflows/project-test-edits.yml@db51dd8aceb4ffc93822511fe4f7947d12d13c9c # v0.2.0

@@ -33,7 +33,9 @@ and follow it in full, whatever the harness: `~/.agents/skills/X/` for a shared 
   asking when it changes only files under `docs/`, or is the weekly dependency update PR
   [dependency-updates.md](docs/agents/dependency-updates.md) describes, once every
   check passed, the review left no open finding or **ask**, and the branch merges clean
-  (`gh pr merge <n> --squash --match-head-commit <head sha>`). This grant is the ask the
+  (`gh pr merge <n> --squash --match-head-commit <head sha>`). One that changes a check
+  ([§ What a check is](docs/agents/dependency-updates.md#what-a-check-is)) is Leo's, but for the
+  exceptions that section lists. This grant is the ask the
   `babysit-pr` skill and `THREADS.md` wait for. Every other PR's merge stays Leo's.
 - **Validation**: [validation.md](docs/agents/validation.md) is the whole surface. Run
   only commands it or [scripts.md](docs/operations/scripts.md) lists.
