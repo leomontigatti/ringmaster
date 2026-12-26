@@ -105,7 +105,7 @@ workflow(
         `Update the npm dependencies by ${DOC} § The run, steps 0 to 11, but stop once the ` +
         `step 11 PR is open: do not babysit or merge it, and do not start § stack's PR; later steps ` +
         `of this workflow do that. Open the issues steps 8, 9 and 10 call for as the doc says. ` +
-        `Return prUrl (null when steps 1 to 6 changed nothing), stackRelease (the release of stack ` +
+        `Return prUrl (null when nothing differs from origin/main), stackRelease (the release of stack ` +
         `step 3 or 8 left waiting for its own PR, or null, also when an open PR moves to it), moved (each package that moved, ` +
         `"<package> <from> → <to>"), heldBack (packages held back, each with why and its ` +
         `issue, and that open PR's URL), auditFindings (step 9), and majorsWaiting (step 10, each ` +
@@ -186,7 +186,7 @@ workflow(
       week: claim.week,
       pr: update.value.prUrl,
       merged: babysat?.merged ?? null,
-      note: babysat?.note ?? "no PR: steps 1 to 6 changed nothing",
+      note: babysat?.note ?? "no PR: nothing differs from origin/main",
       moved: update.value.moved,
       heldBack: update.value.heldBack,
       auditFindings: update.value.auditFindings,

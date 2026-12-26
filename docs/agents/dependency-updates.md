@@ -102,8 +102,8 @@ as a whole: there are no seams to test first, only the steps below.
    `skills: false` entry for it and name the package in the PR, so a person decides whether one of
    its skills is worth copying. The run approves no package.
 6. **Retry each exception** in `stack.json`, when there is one: remove it, sync, and run what its
-   reason says broke. One that still breaks goes back, and so does one whose removal moves its
-   package by a major: name it in the result, since that move is Leo's.
+   reason says broke. One that still breaks goes back, and so does one whose removal moves what it
+   excepts (a package, an override, a tool) by a major, or by a minor on `0.x`: name it in the result, since that move is Leo's.
 7. **Validate the whole tree**, since a bump reaches every suite: `pnpm check:stack`, `pnpm check`, `pnpm test:unit`
    and `pnpm test:workers` with no paths, then `pnpm build`, `pnpm check:dependency-audit` and
    `pnpm check:fallow`. `pnpm test:e2e` runs in CI ([validation.md](./validation.md#heavy)).
@@ -111,7 +111,7 @@ as a whole: there are no seams to test first, only the steps below.
    [coding-standards.md](./coding-standards.md). A package whose fix needs a change to a check
    (§ What a check is) is held back: that change is Leo's to merge. When a shared package breaks, the
    release of stack step 3 moved to goes back whole, with `pnpm stack:sync --to <the old one>` and
-   `pnpm install`, and waits for § stack's PR like one step 3 left. Any other package the run cannot fix goes back to its old
+   `pnpm install`, then `pnpm types:generate`, and each exception step 6 dropped comes back. It waits for § stack's PR like one step 3 left. Any other package the run cannot fix goes back to its old
    version and into `update.ignoreDeps` in `pnpm-workspace.yaml`, which `pnpm update`
    skips, with a comment above it: what breaks, and the issue the run opens for the fix. Step 2
    skips the packages listed there too.
@@ -130,7 +130,7 @@ as a whole: there are no seams to test first, only the steps below.
     `update.ignoreDeps`, which has its own issue. Each other one no open issue tracks yet gets an issue
     ([issue-tracker.md](./issue-tracker.md)) titled `Update <package> to <version>`, linking its
     release notes.
-11. **Open the PR**, or go on without one when steps 1 to 6 changed nothing; the run's result
+11. **Open the PR**, or go on without one when `git diff origin/main` is empty after step 10; the run's result
     then carries the audit's findings and the majors waiting, since there is no PR to hold them. One
     PR titled `build(deps): update the npm dependencies for the week of <date>`,
     written by the `pr` skill. Its `## Review` record lists the packages that moved (from, to),
@@ -141,8 +141,9 @@ as a whole: there are no seams to test first, only the steps below.
     merge, and merged under the standing merge permission in the root `AGENTS.md`; one blocked on
     something only Leo can decide waits for Leo, and the run says why. Before merging, read
     `git diff origin/main...HEAD` on the head you merge: a change to a check, outside the three
-    exceptions of § What a check is, leaves the merge to Leo, and so does a dependency of
-    `package.json` that moves by a major (on `0.x`, by a minor). Read too that every job the workflows
+    exceptions of § What a check is, leaves the merge to Leo, and so does a major
+    (on `0.x`, a minor) of any version: a dependency of `package.json`, an override in
+    `pnpm-workspace.yaml`, Node or pnpm. Read too that every job the workflows
     run on a PR reported and passed: `ci / checks`, `ci / e2e`, `ci / actions-gate`,
     `pr-title / pr-title`, `test-edits / test-edits` and `review-record`. One not reported yet is
     pending. In the workflow, the `update` agent stops once the PR is open, and the `babysit` step
