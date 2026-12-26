@@ -10,8 +10,8 @@ same check (`pr-title`) on every PR.
 ## Base branch
 
 - A PR targets `main`, unless it is a layer of a stack (the `pr` skill's § Stacked PRs).
-- Branch protection on `main` requires the `checks`, `actions-gate` and `pr-title` contexts
-  ([ci.md](../operations/ci.md#required-contexts)), and a branch current with `main`. The babysit
+- Branch protection on `main` requires the contexts
+  [ci.md](../operations/ci.md#required-contexts) lists, and a branch current with `main`. The babysit
   updates it once, when being behind is all that is left.
 
 ## PRD PRs

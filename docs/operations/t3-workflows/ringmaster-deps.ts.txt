@@ -37,13 +37,16 @@ const claimed = store.entry("ringmaster/deps/claimed-week", Schema.String);
 
 const Update = Schema.Struct({
   prUrl: Schema.NullOr(Schema.String),
+  stackRelease: Schema.NullOr(Schema.String),
   moved: Schema.Array(Schema.String),
   heldBack: Schema.Array(Schema.String),
   auditFindings: Schema.Array(Schema.String),
-  pinsBehind: Schema.Array(Schema.String),
+  majorsWaiting: Schema.Array(Schema.String),
 });
 
 const Babysat = Schema.Struct({ merged: Schema.Boolean, note: Schema.String });
+const StackPr = Schema.Struct({ prUrl: Schema.NullOr(Schema.String), note: Schema.String });
+const StackReady = Schema.Struct({ note: Schema.String });
 
 // Local-time ISO week and whether the week's slot (Monday 10:00) has passed. The day count
 // runs on the local calendar dates in UTC, so a DST change between them shifts no week.
@@ -62,7 +65,7 @@ const weekOf = (iso: string) => {
 workflow(
   "ringmaster-deps",
   {
-    version: 2,
+    version: 3,
     payload: Tick,
     triggers: [every("1 hour")],
     concurrency: 1,
@@ -90,7 +93,7 @@ workflow(
     yield* title(`ringmaster dependencies ${claim.week}`);
     yield* tags(["ringmaster", "deps"]);
 
-    // 2. Steps 0–10 up to opening the PR. No babysitting here, so the PR is checkpointed.
+    // 2. Steps 0–11 up to opening the PR. No babysitting here, so the PR is checkpointed.
     const update = yield* agent("update", {
       project: PROJECT,
       workspace: { type: "worktree", baseRef: "origin/main", startFromOrigin: true },
@@ -99,12 +102,14 @@ workflow(
       timeout: "3 hours",
       returns: Update,
       brief:
-        `Update the npm dependencies by ${DOC} § The run, steps 0 to 10, but stop once the ` +
-        `step 10 PR is open: do not babysit or merge it; a later step of this workflow ` +
-        `babysits and merges it. Open the issues steps 7 and 8 call for as the doc says. ` +
-        `Return prUrl (null when steps 1 to 5 changed nothing), moved (each package that moved, ` +
+        `Update the npm dependencies by ${DOC} § The run, steps 0 to 11, but stop once the ` +
+        `step 11 PR is open: do not babysit or merge it, and do not start § stack's PR; later steps ` +
+        `of this workflow do that. Open the issues steps 8, 9 and 10 call for as the doc says. ` +
+        `Return prUrl (null when steps 1 to 6 changed nothing), stackRelease (the release of stack ` +
+        `step 3 left waiting for its own PR, or null, also when an open PR moves to it), moved (each package that moved, ` +
         `"<package> <from> → <to>"), heldBack (packages held back, each with why and its ` +
-        `issue), auditFindings (step 8), and pinsBehind (step 9). ${UNATTENDED}`,
+        `issue, and that open PR's URL), auditFindings (step 9), and majorsWaiting (step 10, each ` +
+        `with its issue). ${UNATTENDED}`,
     });
 
     // 3. See the week's PR to its merge under the standing permission in AGENTS.md.
@@ -120,7 +125,7 @@ workflow(
         brief:
           `See ${update.value.prUrl} through CI and review by the babysit-pr skill, and merge ` +
           `it under the standing merge permission in AGENTS.md once it qualifies, as ${DOC} ` +
-          `§ The run, step 10, says. While you wait on checks or review, end your turn ` +
+          `§ The run, step 11, says. While you wait on checks or review, end your turn ` +
           `without submitting a result. Submit { merged, note } when it is merged, or when it ` +
           `is blocked on something only Leo can decide (note says what). ${UNATTENDED}`,
       });
@@ -139,15 +144,54 @@ workflow(
       }
     }
 
+    // 4. § stack's PR: it can change the checks themselves, so its merge is always Leo's.
+    let stackForLeo: { prUrl: string | null; note: string } | null = null;
+    if (update.value.stackRelease !== null) {
+      const release = update.value.stackRelease;
+      const opened = yield* agent.try("stack", {
+        project: PROJECT,
+        workspace: { type: "worktree", baseRef: "origin/main", startFromOrigin: true },
+        runtimeMode: "full-access",
+        title: `deps stack ${release}`,
+        timeout: "3 hours",
+        returns: StackPr,
+        brief:
+          `Move stack to ${release} by ${DOC} § stack's PR, steps 1 to 4: open its PR, or, when ` +
+          `the tree cannot pass, leave the issue it asks for and open none. Do not babysit it ` +
+          `yet: a later step does. Return { prUrl (null if none), note: one line on what it ` +
+          `changed, or why there is no PR }. ${UNATTENDED}`,
+      });
+      stackForLeo =
+        opened.outcome === "done"
+          ? opened.value
+          : { prUrl: null, note: `agent failed: ${opened.reason}` };
+      if (opened.outcome === "done" && opened.value.prUrl !== null) {
+        const ready = yield* agent.try("stack-babysit", {
+          thread: opened.thread,
+          timeout: "4 hours",
+          quiet: "45 minutes",
+          returns: StackReady,
+          brief:
+            `See ${opened.value.prUrl} through CI and review by the babysit-pr skill until it is ` +
+            `ready to merge, and leave it there: this merge is Leo's, always. While you wait on ` +
+            `checks or review, end your turn without submitting a result. Submit { note }: that ` +
+            `it is ready, or what blocks it. ${UNATTENDED}`,
+        });
+        const state = ready.outcome === "done" ? ready.value.note : `babysit failed: ${ready.reason}`;
+        stackForLeo = { prUrl: opened.value.prUrl, note: `${opened.value.note} · ${state}` };
+      }
+    }
+
     return {
       week: claim.week,
       pr: update.value.prUrl,
       merged: babysat?.merged ?? null,
-      note: babysat?.note ?? "no PR: steps 1 to 5 changed nothing",
+      note: babysat?.note ?? "no PR: steps 1 to 6 changed nothing",
       moved: update.value.moved,
       heldBack: update.value.heldBack,
       auditFindings: update.value.auditFindings,
-      pinsBehind: update.value.pinsBehind,
+      stackForLeo,
+      majorsWaiting: update.value.majorsWaiting,
     };
   }),
 );

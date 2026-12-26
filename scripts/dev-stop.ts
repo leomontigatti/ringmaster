@@ -20,10 +20,7 @@ const POLL_MS = 100;
 
 type Listener = { pid: number; cwd: string | null };
 
-export function planStop(input: { root: string; listeners: Listener[] }): {
-  stop: number[];
-  foreign: Listener[];
-} {
+export function planStop(input: { root: string; listeners: Listener[] }) {
   const inside = (cwd: string | null) =>
     cwd !== null && (cwd === input.root || cwd.startsWith(`${input.root}${path.sep}`));
 
@@ -36,7 +33,7 @@ export function planStop(input: { root: string; listeners: Listener[] }): {
 }
 
 /** PIDs listening on the port; `lsof` exits 1 with no output when there are none. */
-function listeningPids(port: number): number[] {
+export function listeningPids(port: number): number[] {
   try {
     return execFileSync("lsof", ["-nP", `-iTCP:${port}`, "-sTCP:LISTEN", "-t"], {
       encoding: "utf8",
@@ -52,7 +49,7 @@ function listeningPids(port: number): number[] {
 }
 
 /** The process's working directory, read through `lsof` so macOS answers too. */
-function workingDirectory(pid: number): string | null {
+export function workingDirectory(pid: number): string | null {
   try {
     const output = execFileSync("lsof", ["-a", "-p", String(pid), "-d", "cwd", "-Fn"], {
       encoding: "utf8",

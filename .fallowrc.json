@@ -28,8 +28,14 @@
   // some of a component's parts, and trimming the rest would fight every re-sync.
   "ignoreExports": [{ "file": "src/components/ui/**", "exports": ["*"] }],
   "health": {
-    // Likewise for their complexity: vendored code keeps shadcn's shape.
-    "ignore": ["src/components/ui/**"]
+    // Likewise for their complexity: vendored code keeps shadcn's shape, and the scripts below
+    // are copies from stack, which `pnpm check:stack` keeps from being changed here.
+    "ignore": [
+      "src/components/ui/**",
+      "scripts/check-dependency-audit.mjs",
+      "scripts/dev-start.ts",
+      "scripts/oxlint-object-plugin.mjs"
+    ]
   },
   "duplicates": {
     // Pair-only clones are hidden; widespread copy-paste is what is worth a refactor.

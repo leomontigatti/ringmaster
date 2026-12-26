@@ -16,6 +16,8 @@ Scripts that call `scripts/*.ts` run under `tsx`.
 - `dev:url`: prints this checkout's dev URL, `http://localhost:<PORT>`, the port `pnpm dev`
   serves on (`scripts/worktree-port.ts --print`, writing it to `.env.local` first when
   none is written yet).
+- `dev:start`: starts `pnpm dev` detached, or finds the one already serving this worktree, and
+  prints its URL once it answers.
 - `dev:stop`: stops the dev server this worktree runs, by port and working directory.
   It does not touch other worktrees' servers, and exits 1 if the port is held from
   outside this worktree.
@@ -34,6 +36,16 @@ Scripts that call `scripts/*.ts` run under `tsx`.
   assets and its configuration, to `.cloudflare/output`, which `cf deploy` uploads
   ([infrastructure.md](./infrastructure.md#deploy)).
 - `check`: `vp check`: format check, lint and typecheck. This is what CI runs.
+- `check:stack`: fails when a shared version or file differs from the release of
+  [stack](https://github.com/leomontigatti/stack) the workflows pin, or an exception in `stack.json`
+  no longer excepts anything. CI runs it.
+- `stack:sync` ⚠️ rewrites those versions and files; `--to <release>` moves the pin too. Then
+  `pnpm install`.
+- `check:migrations`: fails when a staged migration that is on `origin/main` changed, or the journal
+  does anything but append. The pre-commit hook and CI run it.
+- `check:test-edits`: fails when the branch deletes or weakens a test that is on `main`
+  ([coding-standards.md](../agents/coding-standards.md#tests-on-main)). CI runs it in its own
+  workflow.
 - `check:worker-types`: generates the runtime types again and fails when
   `worker-configuration.d.ts` differs from them by a byte: stale against
   `cloudflare.config.ts` or the installed workerd, or edited by hand. `types:generate`

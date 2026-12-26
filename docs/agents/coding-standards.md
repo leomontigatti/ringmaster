@@ -54,6 +54,27 @@ looks like is checked in the browser ([verification.md](./verification.md)).
 A regression test for a real bug stays even when its assertion looks like markup:
 the bug is why it exists, and its name should say so.
 
+### Shared files
+
+The files under `files/` in [stack](https://github.com/leomontigatti/stack) are copies, tests among
+them, and `pnpm check:stack` fails on one edited here. Change one in stack. A test audit leaves them
+out.
+
+### Tests on main
+
+A PR never deletes or weakens a test that is on `main` to get green.
+`pnpm check:test-edits` (CI's `test-edits` context; the pre-commit hook only warns) fails a
+branch that deletes a unit, Workers or e2e test file, leaves one with fewer test cases than
+on `origin/main` (a renamed file is judged against its old path), or adds `.skip`,
+`.only`, `.todo`, `.fails`, `.fixme`, `skipIf` or `runIf` to a test. Adding tests and
+editing a test's body pass. A weakened assertion is not something it can see, so a
+reviewer reads for it.
+
+When a test should really go (the behaviour it covers is removed, or its cases move to a
+file the check does not pair with it), the override is the `allow-test-edits` label on the
+PR. Only Leo adds it: an agent never adds or removes it, and asks Leo instead, naming the
+tests and why they go. Adding the label re-runs only that check.
+
 ## TDD
 
 Work in vertical slices: one failing test, the least code that passes it, then the
@@ -201,7 +222,8 @@ and [ADR-0009](../adr/0009-staff-sign-in-through-clerk.md). The ADRs say why.
 - **The object's schema is `src/organization/schema.ts`**, and its migrations are
   generated from it (`pnpm organization:generate`) into `src/organization/migrations/`,
   which every object applies on start. A migration on `main` has run in deployed
-  objects: it is never edited, and a schema change adds a new one.
+  objects: it is never edited, and a schema change adds a new one
+  (`pnpm check:migrations`).
 
 ## React
 
