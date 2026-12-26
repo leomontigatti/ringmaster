@@ -5,7 +5,7 @@ title rule, the one-way doors, stacking and the babysit loop.
 
 PRs are squash-merged, so the title becomes the commit subject. Title, subject and body are
 English. Check a title with `pnpm check:pr-title "<title>"` before `gh pr create`; CI runs the
-same check (`pr-title`) on every PR.
+same check (`pr-title / pr-title`) on every PR.
 
 ## Base branch
 

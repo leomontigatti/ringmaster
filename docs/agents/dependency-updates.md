@@ -49,7 +49,7 @@ drops; and an `update.ignoreDeps` entry that holds a package back, by step 8.
      is left for Leo, and the step's note says why.
   3. `week-merged`: when `babysit` reports a merge, the workflow waits until GitHub shows the PR
      as merged; a reported merge GitHub does not show stops the run.
-  4. `stack`: an agent opens § stack's PR when step 3 left a release waiting, and `stack-babysit`
+  4. `stack`: an agent opens § stack's PR when step 3 or 8 left a release waiting, and `stack-babysit`
      brings it to ready for Leo.
   5. The run's result lists the merged PR, the packages that moved, what was held back, the
      audit's findings, stack's PR and the majors waiting. A run whose PR was not merged stops with the reason
@@ -102,13 +102,16 @@ as a whole: there are no seams to test first, only the steps below.
    `skills: false` entry for it and name the package in the PR, so a person decides whether one of
    its skills is worth copying. The run approves no package.
 6. **Retry each exception** in `stack.json`, when there is one: remove it, sync, and run what its
-   reason says broke. One that still breaks goes back.
+   reason says broke. One that still breaks goes back, and so does one whose removal moves its
+   package by a major: name it in the result, since that move is Leo's.
 7. **Validate the whole tree**, since a bump reaches every suite: `pnpm check:stack`, `pnpm check`, `pnpm test:unit`
    and `pnpm test:workers` with no paths, then `pnpm build`, `pnpm check:dependency-audit` and
    `pnpm check:fallow`. `pnpm test:e2e` runs in CI ([validation.md](./validation.md#heavy)).
 8. **Fix what breaks, or hold the package back.** A fix is code like any other, held to
    [coding-standards.md](./coding-standards.md). A package whose fix needs a change to a check
-   (§ What a check is) is held back: that change is Leo's to merge. A package the run cannot fix goes back to its old
+   (§ What a check is) is held back: that change is Leo's to merge. When a shared package breaks, the
+   release of stack step 3 moved to goes back whole, with `pnpm stack:sync --to <the old one>` and
+   `pnpm install`, and waits for § stack's PR like one step 3 left. Any other package the run cannot fix goes back to its old
    version and into `update.ignoreDeps` in `pnpm-workspace.yaml`, which `pnpm update`
    skips, with a comment above it: what breaks, and the issue the run opens for the fix. Step 2
    skips the packages listed there too.
@@ -138,7 +141,8 @@ as a whole: there are no seams to test first, only the steps below.
     merge, and merged under the standing merge permission in the root `AGENTS.md`; one blocked on
     something only Leo can decide waits for Leo, and the run says why. Before merging, read
     `git diff origin/main...HEAD` on the head you merge: a change to a check, outside the three
-    exceptions of § What a check is, leaves the merge to Leo. Read too that every job the workflows
+    exceptions of § What a check is, leaves the merge to Leo, and so does a dependency of
+    `package.json` that moves by a major (on `0.x`, by a minor). Read too that every job the workflows
     run on a PR reported and passed: `ci / checks`, `ci / e2e`, `ci / actions-gate`,
     `pr-title / pr-title`, `test-edits / test-edits` and `review-record`. One not reported yet is
     pending. In the workflow, the `update` agent stops once the PR is open, and the `babysit` step
@@ -146,7 +150,7 @@ as a whole: there are no seams to test first, only the steps below.
 
 ## stack's PR
 
-For a release of stack step 3 left waiting, once step 11's PR has merged or when there is none:
+For a release of stack step 3 or 8 left waiting, once step 11's PR has merged or when there is none:
 
 1. Branch from `origin/main`, then `pnpm stack:sync --to <release>` and `pnpm install`.
 2. Read the release's notes and what changed in between, and fix what breaks here. A shared file is

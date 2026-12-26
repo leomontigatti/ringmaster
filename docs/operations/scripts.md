@@ -87,12 +87,14 @@ Scripts that call `scripts/*.ts` run under `tsx`.
 
 ## Tests
 
-- `test`: `test:unit` then `test:workers`.
+- `test`: `test:unit` then `test:workers`. Both wait for the machine-wide test lock first
+  ([validation.md](../agents/validation.md#before-committing)).
 - `test:unit`: `vp test --run --project unit`, the `*.test.ts(x)` files.
 - `test:workers`: `vp test --run --project workers`, the `*.workers.test.ts` files in the
   Workers runtime (Cloudflare's Vitest plugin): the organization object's methods on real
   SQLite storage, and the request-to-caller step. No service or account needed.
-- `test:e2e` ⚠️ `vp build --mode e2e`, then `tests/e2e/prepare.ts`, which deletes the suite's
+- `test:e2e` ⚠️ installs the pinned Playwright's headless Chromium when it is missing, then
+  `vp build --mode e2e`, then `tests/e2e/prepare.ts`, which deletes the suite's
   own object storage (`.cloudflare/e2e-state`), then `playwright test`: the browser suite
   against the built Worker, served by `vp preview` with the dev sign-in on `PORT` plus 10000.
   The build seeds the dev organization on its first sign-in page. Arguments go to
