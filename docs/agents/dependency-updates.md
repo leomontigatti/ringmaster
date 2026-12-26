@@ -199,8 +199,7 @@ major. They run in production, or are the stack this project chose, so a green t
   `@tanstack/react-form`, `@tanstack/react-table` (client data); `zod`; `date-fns`, `@date-fns/tz`;
   `@base-ui/react`, `shadcn`, `tailwindcss`, `@tailwindcss/vite` (the UI).
 
-A package added to `package.json` that runs in production or that an ADR names as a stack choice
-joins the list in the same PR.
+A package added to `package.json` that an ADR names as a stack choice joins the list in the same PR.
 
 ## What stays by hand
 
