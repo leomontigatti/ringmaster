@@ -112,7 +112,7 @@ workflow(
         `with its issue). ${UNATTENDED}`,
     });
 
-    // 3. See the week's PR to its merge under the standing permission in AGENTS.md.
+    // 3. See the week's PR to its merge under the shared merge grant AGENTS.md names.
     let babysat: typeof Babysat.Type | null = null;
     if (update.value.prUrl !== null) {
       const pr = { project: PROJECT, url: update.value.prUrl };
@@ -124,7 +124,7 @@ workflow(
         returns: Babysat,
         brief:
           `See ${update.value.prUrl} through CI and review by the babysit-pr skill, and merge ` +
-          `it under the standing merge permission in AGENTS.md once it qualifies, as ${DOC} ` +
+          `it under the shared merge grant AGENTS.md names once it qualifies, as ${DOC} ` +
           `§ The run, step 11, says. While you wait on checks or review, end your turn ` +
           `without submitting a result. Submit { merged, note } when it is merged, or when it ` +
           `is blocked on something only Leo can decide (note says what). ${UNATTENDED}`,

@@ -44,9 +44,9 @@ drops; and an `update.ignoreDeps` entry that holds a package back, by step 8.
      runs § The run, steps 0 to 11, and stops once the PR is open. It returns the PR's URL (none
      when nothing moved), the packages that moved, the release of stack left waiting, what was held
      back, the audit's findings and the majors waiting.
-  2. `babysit`: the same thread babysits that PR and merges it under the standing merge
-     permission in the root `AGENTS.md` (step 11). A PR blocked on something only Leo can decide
-     is left for Leo, and the step's note says why.
+  2. `babysit`: the same thread babysits that PR and merges it under the shared merge
+     grant the root `AGENTS.md` names, within the limits of step 11. A PR blocked on
+     something only Leo can decide is left for Leo, and the step's note says why.
   3. `week-merged`: when `babysit` reports a merge, the workflow waits until GitHub shows the PR
      as merged; a reported merge GitHub does not show stops the run.
   4. `stack`: an agent opens § stack's PR when step 3 or 8 left a release waiting, and `stack-babysit`
@@ -64,8 +64,8 @@ drops; and an `update.ignoreDeps` entry that holds a package back, by step 8.
 
   > Update the npm dependencies by docs/agents/dependency-updates.md § The run. This run is
   > unattended: there is no user to ask, so make every call yourself. Merge the PR under the
-  > standing merge permission in AGENTS.md once it qualifies; one blocked on something only the
-  > user can decide stays for the user.
+  > shared merge grant AGENTS.md names once it qualifies, within the limits of step 11; one
+  > blocked on something only the user can decide stays for the user.
 
 ## The run
 
@@ -138,8 +138,9 @@ as a whole: there are no seams to test first, only the steps below.
     (it is instructions agents will follow, so it is read as such), the packages held back, the
     audit's findings and the majors waiting, each with its issue. The review tier is the one
     `review.py tier` prints. Then the PR is babysat by the `babysit-pr` skill until it is ready to
-    merge, and merged under the standing merge permission in the root `AGENTS.md`; one blocked on
-    something only Leo can decide waits for Leo, and the run says why. Before merging, read
+    merge, with no finding or **ask** of the review left open, and merged under the shared merge
+    grant the root `AGENTS.md` names; one blocked on something only Leo can decide waits for Leo,
+    and the run says why. Before merging, read
     `git diff origin/main...HEAD` on the head you merge: a change to a check, outside the three
     exceptions of § What a check is, leaves the merge to Leo, and so does a major
     (on `0.x`, a minor) of any version: a dependency of `package.json`, an override in
