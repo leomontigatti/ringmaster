@@ -167,7 +167,7 @@ For a release of stack step 3 or 8 left waiting, once step 11's PR has merged or
 ## A major's PR
 
 For the issue of step 10, when an agent is asked to take it; the weekly workflow only opens the
-issue. One PR per package, with the packages that must move with it, so a bad major reverts alone.
+issue. One PR per npm package, so a bad major reverts alone.
 
 1. Branch from `origin/main`, and `pnpm add` the newest version of the new major that
    `minimumReleaseAge` allows, with `-D` for a dev dependency and `-E` for an exact pin. When none is
