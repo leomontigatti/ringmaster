@@ -164,11 +164,47 @@ For a release of stack step 3 or 8 left waiting, once step 11's PR has merged or
    the tree cannot pass, open no PR: leave an issue with what breaks and where.
 5. Babysit it to ready, and leave the merge to Leo: it can change what decides a merge.
 
+## A major's PR
+
+For the issue of step 10, when an agent is asked to take it; the weekly workflow only opens the
+issue. One PR per npm package, so a bad major reverts alone.
+
+1. Branch from `origin/main`, and `pnpm add` the newest version of the new major that
+   `minimumReleaseAge` allows, with `-D` for a dev dependency and `-E` for an exact pin. When none is
+   old enough, stop and say so on the issue. Steps 4 and 5 of § The run apply here too.
+2. Read every release's notes between the two versions against this repository. For each breaking
+   change, find where the repository uses what changed, and fix it.
+3. Validate as step 7 says. When the package reaches the screen, drive the flows in
+   [verification.md](./verification.md#feature-map).
+4. Review by the tier `review.py tier` prints, and open the PR titled
+   `build(deps): update <package> to <version>`, written by the `pr` skill. Above `## Review`, a
+   `## Release notes` section lists each breaking change, and where it touches this repository
+   (`file:line`, and the fix) or that it does not. The body ends with `Closes #N`. When the tree
+   cannot pass, open no PR: comment on the issue with what breaks and where.
+5. Babysit it, and merge it when the shared merge grant allows; otherwise leave it ready for Leo,
+   and say which line of the grant it fails.
+
+## Kept for the owner
+
+The shared merge grant lets an agent merge a major's PR, but never one that moves these by a
+major. They run in production, or are the stack this project chose, so a green tree says too little.
+
+- **Every shared version** (§ Shared versions), which moves only by a release of stack.
+- **The runtime stack**: `@tanstack/react-start`, `@tanstack/react-router`,
+  `@tanstack/react-router-ssr-query`, `@tanstack/router-cli`; `react`, `react-dom`,
+  `@types/react`, `@types/react-dom`; `cf` and every `@cloudflare/*` package; `drizzle-orm`,
+  `drizzle-kit`; `@clerk/backend`, `@clerk/react`, `@clerk/localizations` (staff sign-in,
+  [ADR-0009](../adr/0009-staff-sign-in-through-clerk.md)).
+- **The rest of the stack**: `vite-plus`, `vite` and `vitest` (the toolchain); `@tanstack/react-query`,
+  `@tanstack/react-form`, `@tanstack/react-table` (client data); `zod`; `date-fns`, `@date-fns/tz`;
+  `@base-ui/react`, `shadcn`, `tailwindcss`, `@tailwindcss/vite` (the UI).
+
+A package added to `package.json` that an ADR names as a stack choice joins the list in the same PR.
+
 ## What stays by hand
 
-- **A major** of one of this project's own packages: the run opens its issue (step 10), and a person
-  bumps it, because it needs its release notes read against this repo
-  ([ADR-0001](../adr/0001-stack.md)).
+- **A major** of one of this project's own packages: the run only opens its issue (step 10).
+  Its PR (§ A major's PR) waits until someone asks an agent for it.
 - **A release of stack** that changes more than `versions.json`, or moves a shared version by a
   major: the run opens its PR (§ stack's PR), and Leo merges it.
 - **A package in `update.ignoreDeps`**: its comment says what has to happen before it
