@@ -112,8 +112,8 @@ as a whole: there are no seams to test first, only the steps below.
    (§ What a check is) is held back: that change is Leo's to merge. When a shared package breaks, in
    step 3's install or later, the release of stack step 3 moved to goes back whole: each exception
    step 6 dropped comes back first, with the version or file it held, then
-   `pnpm stack:sync --to <the old one>`, `pnpm install` and `pnpm types:generate`. The release waits
-   for § stack's PR like one step 3 left. Any other package the run cannot fix goes back to its old
+   `pnpm stack:sync --to <the old one>`, `pnpm install`, `pnpm types:generate` and step 4 again, whose
+   skills may be that release's. The release waits for § stack's PR like one step 3 left. Any other package the run cannot fix goes back to its old
    version and into `update.ignoreDeps` in `pnpm-workspace.yaml`, which `pnpm update`
    skips, with a comment above it: what breaks, and the issue the run opens for the fix. Step 2
    skips the packages listed there too.
@@ -132,7 +132,7 @@ as a whole: there are no seams to test first, only the steps below.
     `update.ignoreDeps`, which has its own issue. Each other one no open issue tracks yet gets an issue
     ([issue-tracker.md](./issue-tracker.md)) titled `Update <package> to <version>`, linking its
     release notes.
-11. **Open the PR**, or go on without one when `git diff origin/main` is empty after step 10; the run's result
+11. **Open the PR**, or go on without one when `git diff --merge-base origin/main` is empty after step 10; the run's result
     then carries the audit's findings and the majors waiting, since there is no PR to hold them. One
     PR titled `build(deps): update the npm dependencies for the week of <date>`,
     written by the `pr` skill. Its `## Review` record lists the packages that moved (from, to),
