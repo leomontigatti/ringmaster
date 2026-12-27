@@ -7,7 +7,13 @@ import { defineConfig } from "vite-plus";
 import type { Plugin } from "vite-plus";
 
 import typeAssertionAllowlist from "./scripts/type-assertion-allowlist.json" with { type: "json" };
-import { sharedRules } from "./scripts/lint-rules.ts";
+import {
+  sharedRules,
+  testFiles,
+  testRules,
+  untypedFiles,
+  untypedRules,
+} from "./scripts/lint-rules.ts";
 import { devPort } from "./scripts/worktree-port.ts";
 
 // A worktree's `.env.local` (`scripts/worktree-port.ts`) holds its own PORT. Strict, so
@@ -43,6 +49,9 @@ const sqlAsText: Plugin = {
       : null;
   },
 };
+
+// The modules that own a system boundary, the only ones a test mocks.
+const boundaryModules = { modules: ["#/organization/accounts.ts"] };
 
 export default defineConfig({
   resolve: { tsconfigPaths: true },
@@ -130,26 +139,6 @@ export default defineConfig({
           ],
         },
       ],
-      "typescript/consistent-type-assertions": ["error", { assertionStyle: "never" }],
-      "typescript/no-floating-promises": ["error", { checkThenables: true }],
-      "typescript/no-misused-promises": ["error", { checksVoidReturn: { attributes: false } }],
-      // TanStack Router's redirect and not-found are thrown, as its loaders expect.
-      "typescript/only-throw-error": [
-        "error",
-        {
-          allow: [
-            {
-              from: "package",
-              package: "@tanstack/router-core",
-              name: ["Redirect", "NotFoundError"],
-            },
-          ],
-        },
-      ],
-      "typescript/switch-exhaustiveness-check": [
-        "error",
-        { allowDefaultCaseForExhaustiveSwitch: true, considerDefaultExhaustiveForUnions: false },
-      ],
       "no-restricted-globals": ["error", { name: "fetch", message: fetchBan }],
       "no-restricted-properties": [
         "error",
@@ -173,17 +162,7 @@ export default defineConfig({
           "typescript/consistent-type-assertions": "off",
         },
       },
-      {
-        // JavaScript declares no types, so the type-aware checks read each value as `any`.
-        files: ["**/*.{js,jsx,mjs,cjs}"],
-        rules: {
-          "typescript/no-unsafe-argument": "off",
-          "typescript/no-unsafe-assignment": "off",
-          "typescript/no-unsafe-call": "off",
-          "typescript/no-unsafe-member-access": "off",
-          "typescript/no-unsafe-return": "off",
-        },
-      },
+      { files: untypedFiles, rules: untypedRules },
       {
         // The one place the app logs, and the command-line programs, whose output is
         // what they print.
@@ -280,16 +259,18 @@ export default defineConfig({
         },
       },
       {
-        // Test code: the tests, their support files and the browser suite.
-        files: ["**/*.test.{ts,tsx}", "**/*.test-support.ts", "tests/e2e/**"],
-        rules: {
-          "tests/no-sleep-poll": "error",
-          // Matchers such as `expect.any` are typed `any`.
-          "typescript/no-unsafe-argument": "off",
-          "typescript/no-unsafe-assignment": "off",
-          "typescript/no-unsafe-member-access": "off",
-          "typescript/no-non-null-assertion": "off",
-        },
+        files: testFiles,
+        rules: { ...testRules, "tests/mock-only-boundaries": ["error", boundaryModules] },
+      },
+      {
+        // The browser suite loads a page only once it has hydrated.
+        files: ["tests/e2e/**"],
+        rules: { "tests/no-bare-goto": "error" },
+      },
+      {
+        // The tests' shared support files: the mock rule, and the type rules of source code kept.
+        files: ["src/test-support/**"],
+        rules: { "tests/mock-only-boundaries": ["error", boundaryModules] },
       },
       {
         // Tests render whatever they need.

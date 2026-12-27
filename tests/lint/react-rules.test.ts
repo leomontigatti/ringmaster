@@ -68,11 +68,12 @@ function Probe() {
     expect(effectFindings(otherHooks)).toEqual([]);
   });
 
+  const homes = [
+    probes.existing("src/hooks/use-mobile.ts"),
+    probes.existing("src/components/ui/sidebar.tsx"),
+  ];
+
   it("allows effects in src/hooks and in shadcn's components", () => {
-    const homes = [
-      probes.existing("src/hooks/use-mobile.ts"),
-      probes.existing("src/components/ui/sidebar.tsx"),
-    ];
     expect(homes.map((file) => effectFindings(file).length)).toEqual([0, 0]);
   });
 });

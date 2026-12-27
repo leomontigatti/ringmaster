@@ -10,7 +10,6 @@
     "src/components/ui/toast.tsx": 1,
     "src/routes/_app/dev/patrones.tsx": 1,
     "src/routes/_app/personal/nueva.tsx": 1,
-    "src/server/with-organization.ts": 1,
-    "tests/lint/lint.test-support.ts": 1
+    "src/server/with-organization.ts": 1
   }
 }

@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import * as z from "zod";
 
+import { HydrationMark } from "#/components/hydration-mark.tsx";
 import { OptionSelect } from "#/components/option-select.tsx";
 import { ErrorAlert } from "#/components/admin-form.tsx";
 import { serverAnswer, shownPath } from "#/components/save-failure.ts";
@@ -61,6 +62,7 @@ function SignIn() {
       ) : (
         <ClerkSignIn returnTo={returnTo} />
       )}
+      <HydrationMark />
     </main>
   );
 }
