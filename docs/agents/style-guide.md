@@ -82,8 +82,8 @@ add beyond them reads as generated and buries the rest.
   `vos`. `La persona tiene que cambiarla la próxima vez que ingrese.` says who changes the
   password; a bare `se cambia` leaves the reader asking who does. An impersonal `se` stays where
   the actor does not matter (`no se cambian desde acá`).
-- **No em dash in a sentence**: a period or a comma instead. A lone `—` stands for an empty value
-  (`Detail`, `src/components/record-section.tsx`).
+- **No em dash in copy** (`ui/no-em-dash`): a period or a comma instead, and an empty
+  value shows nothing.
 
 ## Page shell
 

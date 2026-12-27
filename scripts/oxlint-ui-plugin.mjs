@@ -1,23 +1,22 @@
 // The `ui` oxlint JS plugin: the clauses of docs/agents/style-guide.md that a
 // machine can judge and `@shadcn/lint` does not. `vite.config.ts` decides which
-// files it runs on; its tests are tests/lint/ui-rules.test.ts.
+// files it runs on; its tests are tests/lint/ui-rules.test.ts. The rules every sibling
+// project keeps are `sharedUiRules`, from the copy in oxlint-ui-rules.mjs.
 //
 // - `no-raw-form-element`: a raw form element where a ui component exists.
-// - `require-no-validate`: a `<form>` without `noValidate`.
-// - `require-post-method`: a `<form>` without `method="post"`.
 // - `alert-structure`: an `Alert` without its title and description.
 // - `no-raw-page-title`: an `<h1>` where `PageHeader` belongs.
 // - `no-bare-label`: `Label` where `FieldLabel` belongs.
 // - `no-raw-table`: a `<table>` or the ui `Table` where `DataTable` belongs.
 // - `no-raw-empty`: the ui `Empty` where `EmptyState` belongs.
 // - `no-raw-form`: a `<form>` where `FormPage`, or for an exception `FormDialog`, belongs.
-// - `no-uncontrolled-input`: a default value where `useAppForm` holds the field.
-// - `no-raw-date-format`: a date or a time written for a person outside `src/lib/dates.ts`.
 // - `no-status-column`: a list column headed `Estado`.
 // - `use-archived-badge`: a `Badge` hand-written as a record's state (`Archivado`, `Activo`…).
 // - `create-names-thing`: a create's submit button labelled with a bare verb.
 // - `use-option-select`: shadcn's `Select` where `OptionSelect` belongs.
 // - `no-menu-item-icon`: an icon in a menu item.
+
+import { NATIVE_DATE_TYPES, sharedUiRules, stringAttribute } from "./oxlint-ui-rules.mjs";
 
 const REPLACEMENTS = new Map([
   ["button", "Button"],
@@ -33,22 +32,17 @@ const INPUT_REPLACEMENTS = new Map([
   ["radio", "RadioGroup"],
 ]);
 
-// An attribute's value is a literal or `{literal}`; the container holds it in `expression`.
-const unwrap = (value) => value?.expression ?? value;
-
-function stringAttribute(openingElement, name) {
-  const value = openingElement.attributes.find((item) => item.name?.name === name)?.value;
-  const literal = unwrap(value);
-  return literal?.type === "Literal" ? literal.value : undefined;
-}
+// The input types with no component here.
+const UNREPLACED = new Set(["hidden", ...NATIVE_DATE_TYPES]);
 
 // The ui component to use instead of the element, or none when it is not a form
-// element or is a hidden input, which has no look.
+// element, is a hidden input, which has no look, or is `no-native-date-input`'s to report.
 function replacementFor(openingElement) {
   const element = openingElement.name.name;
   if (element !== "input") return REPLACEMENTS.get(element);
   const type = stringAttribute(openingElement, "type");
-  return type === "hidden" ? undefined : (INPUT_REPLACEMENTS.get(type) ?? "Input");
+  if (UNREPLACED.has(type)) return undefined;
+  return INPUT_REPLACEMENTS.get(type) ?? "Input";
 }
 
 // What lies between a value and the attribute it is: `{…}`, and a callback that
@@ -113,61 +107,6 @@ const noRawFormElement = {
         if (!replacement || isExempt(node)) return;
         const data = { element: node.name.name, replacement };
         context.report({ node, messageId: "raw", data });
-      },
-    };
-  },
-};
-
-// `noValidate` alone is `true`; any value other than a literal `false` counts as set.
-function setsNoValidate(openingElement) {
-  const attribute = openingElement.attributes.find((item) => item.name?.name === "noValidate");
-  if (!attribute) return false;
-  const literal = unwrap(attribute.value);
-  return !(literal?.type === "Literal" && literal.value === false);
-}
-
-const requireNoValidate = {
-  meta: {
-    type: "problem",
-    docs: {
-      description: "A <form> turns off the browser's validation with noValidate.",
-    },
-    messages: {
-      missing:
-        "Add noValidate to the <form>: the form validates on submit with its own Spanish messages under each field, and without it the browser's native popup runs first, in the browser's language and style, so the two fight (GOV.UK's validation pattern turns HTML5 validation off too).",
-    },
-    schema: [],
-  },
-  create(context) {
-    return {
-      JSXOpeningElement(node) {
-        if (node.name.type !== "JSXIdentifier" || node.name.name !== "form") return;
-        if (!setsNoValidate(node)) context.report({ node, messageId: "missing" });
-      },
-    };
-  },
-};
-
-const requirePostMethod = {
-  meta: {
-    type: "problem",
-    docs: {
-      description:
-        'A <form> takes method="post", so a native submit keeps its fields out of the URL.',
-    },
-    messages: {
-      missing:
-        'Add method="post" to the <form>: submitted before the page hydrates, the browser sends it on its own, and without it as a GET, which puts every field, a password included, in the URL, the history and any access log.',
-    },
-    schema: [],
-  },
-  create(context) {
-    return {
-      JSXOpeningElement(node) {
-        if (node.name.type !== "JSXIdentifier" || node.name.name !== "form") return;
-        if (stringAttribute(node, "method")?.toLowerCase() !== "post") {
-          context.report({ node, messageId: "missing" });
-        }
       },
     };
   },
@@ -353,142 +292,6 @@ const noRawForm = {
   },
 };
 
-const noUncontrolledInput = {
-  meta: {
-    type: "problem",
-    docs: {
-      description: "A form's values live in useAppForm.",
-    },
-    messages: {
-      input:
-        "Use a field from useAppForm in #/components/app-form.tsx: the form then knows what changed, so Descartar cambios and the question before leaving work (style guide, Forms).",
-    },
-    schema: [],
-  },
-  create(context) {
-    return {
-      JSXAttribute(node) {
-        if (node.name.name === "defaultValue" || node.name.name === "defaultChecked") {
-          context.report({ node, messageId: "input" });
-        }
-      },
-    };
-  },
-};
-
-// date-fns' functions that write a date by a pattern.
-const PATTERN_FORMATS = new Set(["format", "formatDate", "lightFormat"]);
-
-// A pattern a date is stored or compared in, never shown: ISO from the year on
-// (`yyyy-MM-dd`, `yyyy-MM-dd'T'HH:mm`), or one number alone (`m`).
-const isMachinePattern = (pattern) =>
-  pattern.startsWith("yyyy-MM") || /^(yyyy|MM?|dd?|HH?|mm?|ss?)$/.test(pattern);
-
-// The patterns a call's argument can be, each as its node and text: a string,
-// a template without expressions, or either branch of a condition. Anything
-// else is not judged.
-function patternsOf(node) {
-  if (node?.type === "ConditionalExpression") {
-    return [...patternsOf(node.consequent), ...patternsOf(node.alternate)];
-  }
-  if (node?.type === "Literal" && typeof node.value === "string") {
-    return [{ node, text: node.value }];
-  }
-  const plainTemplate = node?.type === "TemplateLiteral" && node.expressions.length === 0;
-  return plainTemplate ? [{ node, text: node.quasis[0].value.cooked }] : [];
-}
-
-// An object property's key, written as a name or as a string.
-const keyOf = (property) => property.key?.name ?? property.key?.value;
-
-// `Intl.DateTimeFormat(locale, { timeZone })` writes nothing a person reads
-// itself: it is how a zone's name is checked.
-function asksOnlyZone(options) {
-  return (
-    options?.type === "ObjectExpression" &&
-    options.properties.length > 0 &&
-    options.properties.every(
-      (property) => property.type === "Property" && keyOf(property) === "timeZone",
-    )
-  );
-}
-
-const isIntlDateTimeFormat = (callee) =>
-  callee?.type === "MemberExpression" &&
-  callee.object?.name === "Intl" &&
-  callee.property?.name === "DateTimeFormat";
-
-const LOCALE_STRINGS = new Set(["toLocaleDateString", "toLocaleTimeString"]);
-
-// The options only a date takes: a number's `toLocaleString` takes none of them,
-// so they tell a date's apart without its type.
-const DATE_OPTIONS = new Set([
-  "dateStyle",
-  "timeStyle",
-  "weekday",
-  "era",
-  "year",
-  "month",
-  "day",
-  "hour",
-  "minute",
-  "second",
-  "hour12",
-  "hourCycle",
-]);
-
-const asksDateParts = (options) =>
-  options?.type === "ObjectExpression" &&
-  options.properties.some((property) => DATE_OPTIONS.has(keyOf(property)));
-
-// `date.toLocaleDateString()`, or `toLocaleString` asked for a date's parts.
-function writesLocaleString(node) {
-  const method = node.callee?.property?.name;
-  return (
-    LOCALE_STRINGS.has(method) || (method === "toLocaleString" && asksDateParts(node.arguments[1]))
-  );
-}
-
-const noRawDateFormat = {
-  meta: {
-    type: "problem",
-    docs: {
-      description: "A date or a time a person reads is written by src/lib/dates.ts.",
-    },
-    messages: {
-      format:
-        "Write a date or a time a person reads with src/lib/dates.ts (formatDate, formatTime, formatDateTime, formatDay, formatDayHeading, formatDayHeadingWithYear, formatLocalDate, formatMonth): every screen then writes it the same way, in the zone passed. A pattern a date is stored in, such as yyyy-MM-dd, is fine here.",
-    },
-    schema: [],
-  },
-  create(context) {
-    // Local names of date-fns' pattern functions, as this file imports them.
-    const formats = new Set();
-    const report = (node) => context.report({ node, messageId: "format" });
-    const shownPatterns = (node) =>
-      node.callee?.type === "Identifier" && formats.has(node.callee.name)
-        ? patternsOf(node.arguments[1]).filter((pattern) => !isMachinePattern(pattern.text))
-        : [];
-    const writesForPerson = (node) =>
-      (isIntlDateTimeFormat(node.callee) && !asksOnlyZone(node.arguments[1])) ||
-      writesLocaleString(node);
-    const check = (node) => {
-      shownPatterns(node).forEach((pattern) => report(pattern.node));
-      if (writesForPerson(node)) report(node);
-    };
-    return {
-      ImportDeclaration(node) {
-        if (node.source.value !== "date-fns") return;
-        node.specifiers
-          .filter((one) => one.type === "ImportSpecifier" && PATTERN_FORMATS.has(one.imported.name))
-          .forEach((one) => formats.add(one.local.name));
-      },
-      CallExpression: check,
-      NewExpression: check,
-    };
-  },
-};
-
 const noStatusColumn = {
   meta: {
     type: "suggestion",
@@ -631,20 +434,17 @@ const noMenuItemIcon = {
 export default {
   meta: { name: "ui" },
   rules: {
+    ...sharedUiRules,
     "alert-structure": alertStructure,
     "create-names-thing": createNamesThing,
     "no-bare-label": noBareLabel,
     "no-menu-item-icon": noMenuItemIcon,
-    "no-raw-date-format": noRawDateFormat,
     "no-raw-form": noRawForm,
     "no-raw-empty": noRawEmpty,
     "no-raw-form-element": noRawFormElement,
     "no-raw-page-title": noRawPageTitle,
     "no-raw-table": noRawTable,
     "no-status-column": noStatusColumn,
-    "no-uncontrolled-input": noUncontrolledInput,
-    "require-no-validate": requireNoValidate,
-    "require-post-method": requirePostMethod,
     "use-archived-badge": useArchivedBadge,
     "use-option-select": useOptionSelect,
   },
