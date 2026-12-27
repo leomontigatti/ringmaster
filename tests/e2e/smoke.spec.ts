@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
 import { pickOption } from "./steps.test-support.ts";
-import { visit } from "./visit.test-support.ts";
+import { visit, waitForHydration } from "./visit.test-support.ts";
 import { people, roles, storageStateOf } from "./world.test-support.ts";
 
 const sidebarLink = (page: Page, name: string) =>
@@ -55,6 +55,7 @@ test.describe("signed out", () => {
     await page.getByRole("button", { name: "Ingresar" }).click();
 
     await expect(page).toHaveURL(/\/cambiar-contrasena$/);
+    await waitForHydration(page);
   });
 
   test("signs in on this app's start when the page asked for is another site", async ({
@@ -67,5 +68,6 @@ test.describe("signed out", () => {
     await page.getByRole("button", { name: "Ingresar" }).click();
 
     await expect(page).toHaveURL(`${baseURL}/`);
+    await waitForHydration(page);
   });
 });
