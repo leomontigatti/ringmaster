@@ -24,19 +24,27 @@ function isNestedCheckout(directoryPath: string): boolean {
   return existsSync(path.join(directoryPath, ".git"));
 }
 
-// The folder the lint tests write their probes in and remove straight after
-// (tests/lint/lint.test-support.ts), named for the test and its process. A scan running
-// beside them would list one and fail reading it once it is gone.
-const isLintProbeFolder = (name: string) => /^\.probes-[a-z-]+-\d+$/.test(name);
+/**
+ * What the lint tests write for one `vp lint` run and remove straight after
+ * (tests/lint/lint.test-support.ts): their probe folders, and the probes they
+ * place in the tree, whose names carry `lint-probe`. A scan running beside them
+ * would list one and fail reading it once it is gone.
+ *
+ * @public A project's lint tests check the names they choose against it.
+ */
+export const isLintProbe = (name: string) =>
+  name.startsWith(".probes-") || name.includes("lint-probe");
 
 export function collectSourceFiles(options: CollectSourceFilesOptions): string[] {
+  // A project without one of the places a check reads has nothing there to check.
+  if (!existsSync(options.directoryPath)) return [];
+
   return readdirSync(options.directoryPath, { withFileTypes: true }).flatMap((entry) => {
     const entryPath = path.join(options.directoryPath, entry.name);
+    if (isLintProbe(entry.name)) return [];
 
     if (entry.isDirectory()) {
-      return entry.name === "node_modules" ||
-        isLintProbeFolder(entry.name) ||
-        isNestedCheckout(entryPath)
+      return entry.name === "node_modules" || isNestedCheckout(entryPath)
         ? []
         : collectSourceFiles({ ...options, directoryPath: entryPath });
     }

@@ -79,7 +79,8 @@ current `main`.
 8. **`pnpm check:comment-language`**: no Spanish engineering prose anywhere in the
    tree ([coding-standards.md](../agents/coding-standards.md#code-language)).
 9. **`pnpm check:file-tokens`**: no source file under `src/` above the
-   estimated-token ceiling.
+   estimated-token ceiling, and no agent doc above 20,000 bytes or its allowance in
+   `scripts/checks.json`.
 10. **`pnpm check:type-assertions`**: the type-assertion ratchet, whose allowlist
     only falls ([coding-standards.md](../agents/coding-standards.md#type-assertions)).
 11. **`pnpm check:dependency-audit`**: fails only on high and critical advisories this
