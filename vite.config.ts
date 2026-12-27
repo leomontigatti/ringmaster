@@ -8,9 +8,14 @@ import type { Plugin } from "vite-plus";
 
 import typeAssertionAllowlist from "./scripts/type-assertion-allowlist.json" with { type: "json" };
 import {
+  copiedUiFiles,
+  copiedUiRules,
+  ruleSourceFiles,
+  ruleSourceRules,
   sharedRules,
   testFiles,
   testRules,
+  uiRules,
   untypedFiles,
   untypedRules,
 } from "./scripts/lint-rules.ts";
@@ -97,6 +102,7 @@ export default defineConfig({
     options: { typeAware: true, typeCheck: true, reportUnusedDisableDirectives: "error" },
     rules: {
       ...sharedRules,
+      ...uiRules,
       "shadcn/no-restyle": [
         "error",
         {
@@ -114,16 +120,12 @@ export default defineConfig({
       "ui/create-names-thing": "error",
       "ui/no-bare-label": "error",
       "ui/no-menu-item-icon": "error",
-      "ui/no-raw-date-format": "error",
       "ui/no-raw-empty": "error",
       "ui/no-raw-form": "error",
       "ui/no-raw-form-element": "error",
       "ui/no-raw-page-title": "error",
       "ui/no-raw-table": "error",
       "ui/no-status-column": "error",
-      "ui/no-uncontrolled-input": "error",
-      "ui/require-no-validate": "error",
-      "ui/require-post-method": "error",
       "ui/use-archived-badge": "error",
       "ui/use-option-select": "error",
       "no-restricted-imports": [
@@ -163,6 +165,8 @@ export default defineConfig({
         },
       },
       { files: untypedFiles, rules: untypedRules },
+      { files: copiedUiFiles, rules: copiedUiRules },
+      { files: ruleSourceFiles, rules: ruleSourceRules },
       {
         // The one place the app logs, and the command-line programs, whose output is
         // what they print.
@@ -188,7 +192,6 @@ export default defineConfig({
           "shadcn/no-arbitrary-values": "off",
           "shadcn/require-static-classes": "off",
           "ui/no-bare-label": "off",
-          "ui/no-raw-date-format": "off",
           "ui/no-raw-form-element": "off",
           "ui/no-raw-table": "off",
         },
