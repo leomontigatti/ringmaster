@@ -79,8 +79,10 @@ describe("UI lint rules", { timeout: 30_000 }, () => {
     expect(found.map(text).join()).toContain("EmptyState");
   });
 
+  const emptyState = existing("src/components/empty-state.tsx");
+
   it("allow the ui Empty in EmptyState, the one place an empty state is drawn", () => {
-    expect(codes(existing("src/components/empty-state.tsx"))).not.toContain("ui(no-raw-empty)");
+    expect(codes(emptyState)).not.toContain("ui(no-raw-empty)");
   });
 
   const rawFormProbe = probe("raw-form.tsx", `export const Inline = () => <form noValidate />;\n`);
@@ -308,8 +310,10 @@ describe("UI lint rules", { timeout: 30_000 }, () => {
     expect(dateFormat(codes(zoneCheckProbe))).toEqual([]);
   });
 
+  const dates = existing("src/lib/dates.ts");
+
   it("leave dates.ts its formats", () => {
-    expect(dateFormat(codes(existing("src/lib/dates.ts")))).toEqual([]);
+    expect(dateFormat(codes(dates))).toEqual([]);
   });
 
   const rule = (name: string, found: string[]) => found.filter((code) => code.includes(name));
@@ -354,12 +358,12 @@ describe("UI lint rules", { timeout: 30_000 }, () => {
     expect(found.map(text).join()).toContain("OptionSelect");
   });
 
-  it("allow shadcn's Select in OptionSelect and the form kit", () => {
-    const kit = [
-      existing("src/components/option-select.tsx"),
-      existing("src/components/app-form.tsx"),
-    ];
+  const kit = [
+    existing("src/components/option-select.tsx"),
+    existing("src/components/app-form.tsx"),
+  ];
 
+  it("allow shadcn's Select in OptionSelect and the form kit", () => {
     expect(codes(...kit)).not.toContain("ui(use-option-select)");
   });
 

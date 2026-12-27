@@ -3,6 +3,7 @@ import { Outlet, createFileRoute, redirect, useRouter } from "@tanstack/react-ro
 import { passwordChangePath } from "#/components/app-nav.ts";
 import { AppBreadcrumbs } from "#/components/app-breadcrumbs.tsx";
 import { AppSidebar } from "#/components/app-sidebar.tsx";
+import { HydrationMark } from "#/components/hydration-mark.tsx";
 import { serverAnswer, shownPath } from "#/components/save-failure.ts";
 import { useSignOut } from "#/components/sign-in-provider.tsx";
 import { Separator } from "#/components/ui/separator.tsx";
@@ -77,6 +78,7 @@ function AppShell() {
           </div>
         </SidebarInset>
       </SidebarProvider>
+      <HydrationMark />
     </TooltipProvider>
   );
 }

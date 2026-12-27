@@ -13,7 +13,9 @@ changes. Name tests for what the system does, not how it does it.
 Mock at system boundaries only: external APIs, time and randomness, and file
 systems, queues or databases when a real instance is not practical. Do not mock
 our own internal collaborators. If code is hard to test without mocking an
-internal module, redesign the interface.
+internal module, redesign the interface. The lint rule `tests/mock-only-boundaries`
+rejects a `vi.mock` of any module but the boundary modules its list in `vite.config.ts`
+names; a new boundary module is added there.
 
 Prefer real storage for data behaviour: `*.workers.test.ts` runs the organization
 object's methods in the Workers runtime, on the object's own SQLite, through the

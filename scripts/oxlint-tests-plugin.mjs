@@ -1,8 +1,12 @@
 // The `tests` oxlint JS plugin: the testing rules of docs/agents/coding-standards.md
-// that a machine can judge. `vite.config.ts` turns them on for test code only; its
-// tests are tests/lint/test-rules.test.ts.
+// that a machine can judge. `vite.config.ts` turns them on for test code only
+// (`testRules` in scripts/lint-rules.ts); its tests are tests/lint/test-rules.test.ts.
 //
 // - `no-sleep-poll`: a timer awaited in a loop, polling a state the test could await.
+// - `mock-only-boundaries`: `vi.mock` or `vi.doMock` of a module its `modules` option
+//   does not list as a system boundary.
+// - `no-bare-goto`: a browser spec's `page.goto`, which returns before React has
+//   hydrated the page (`visit` in tests/e2e/visit.test-support.ts waits for it).
 
 const TIMER_MODULES = new Set(["node:timers/promises", "timers/promises"]);
 
@@ -125,9 +129,79 @@ const noSleepPoll = {
   },
 };
 
+const MOCKS = ["mock", "doMock"];
+
+const literalOf = (node) => (node?.type === "Literal" ? node.value : undefined);
+
+// The module a mock names: `"…"` or `import("…")`, else undefined.
+const mockedModule = (node) => literalOf(node?.type === "ImportExpression" ? node.source : node);
+
+// `vi.mock` or `vi.doMock`.
+const isMock = (callee) =>
+  !callee.computed && MOCKS.some((method) => isMember(callee, "vi", method));
+
+// Any receiver's `goto`: a page's and a frame's both return before hydration.
+function isGoto(callee) {
+  if (callee.type !== "MemberExpression") return false;
+  const { computed, property } = callee;
+  return computed ? literalOf(property) === "goto" : isNamed(property, "goto");
+}
+
+const mockOnlyBoundaries = {
+  meta: {
+    type: "problem",
+    docs: {
+      description: "A test mocks only a system boundary, never our own modules.",
+    },
+    messages: {
+      internal:
+        "Mock at a system boundary only: an external API, time or randomness (docs/agents/coding-standards.md#testing). Run our own modules for real; if one is hard to test without a mock, change its interface so the test injects the boundary. A new boundary module is added to this rule's `modules` list in vite.config.ts.",
+    },
+    schema: [
+      {
+        type: "object",
+        properties: { modules: { type: "array", items: { type: "string" } } },
+        additionalProperties: false,
+      },
+    ],
+  },
+  create(context) {
+    const boundaries = new Set(context.options[0]?.modules ?? []);
+    return {
+      CallExpression(node) {
+        if (isMock(node.callee) && !boundaries.has(mockedModule(node.arguments[0]))) {
+          context.report({ node, messageId: "internal" });
+        }
+      },
+    };
+  },
+};
+
+const noBareGoto = {
+  meta: {
+    type: "problem",
+    docs: {
+      description: "A browser spec loads a page through `visit`, which waits for hydration.",
+    },
+    messages: {
+      goto: "Load the page with `visit(page, url)` from tests/e2e/visit.test-support.ts. `goto` returns once the server's HTML has loaded, before React hydrates it: a click there is lost or leaves for a full page load, and typed text is dropped, so the spec flakes.",
+    },
+    schema: [],
+  },
+  create(context) {
+    return {
+      CallExpression(node) {
+        if (isGoto(node.callee)) context.report({ node, messageId: "goto" });
+      },
+    };
+  },
+};
+
 export default {
   meta: { name: "tests" },
   rules: {
+    "mock-only-boundaries": mockOnlyBoundaries,
+    "no-bare-goto": noBareGoto,
     "no-sleep-poll": noSleepPoll,
   },
 };
