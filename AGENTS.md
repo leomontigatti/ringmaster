@@ -58,6 +58,9 @@ and follow it in full, whatever the harness: `~/.agents/skills/X/` for a shared 
 - **CI**, **dependencies**: [ci.md](docs/operations/ci.md); the weekly npm bump:
   [dependency-updates.md](docs/agents/dependency-updates.md).
 - **Fallow** (dead code, unused dependencies, duplication): [fallow.md](docs/agents/fallow.md).
+- **Guides copied from dependencies** (`fallow`, `react-router`, `react-start` and `router-query`
+  in `.agents/skills/`): this repository's docs win over them; the weekly run copies them again
+  ([dependency-updates.md](docs/agents/dependency-updates.md#the-run)).
 - **Housekeeping** (per-worktree databases): [housekeeping.md](docs/agents/housekeeping.md).
 - **Agent configuration** (skills, hooks, subagent wiring):
   [agent-configuration.md](docs/agents/agent-configuration.md).
