@@ -168,6 +168,10 @@ A source file under `src/` stays below about 5,500 tokens (22 KB), the size an
 agent reads whole; `pnpm check:file-tokens` fails one above it. Split at a module
 boundary, not by moving half the functions to a `-2` file.
 
+`AGENTS.md`, `GLOSSARY.md` and `docs/agents/*.md` stay under 20,000 bytes, since a tool
+result over about 20 KB comes back cut at its end; the same check fails one above it, or
+above the allowance `scripts/checks.json` holds it at until it is split.
+
 ## Errors and catches
 
 A `catch` that turns a failure into user copy hides it from everyone else. It

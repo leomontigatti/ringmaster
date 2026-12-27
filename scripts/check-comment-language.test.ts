@@ -7,7 +7,7 @@ import { describe, expect, test } from "vite-plus/test";
 
 import {
   checkCommentLanguage,
-  excludedDocDirectories,
+  exemptDocsIn,
   excludedSourceFiles,
   excludedYamlFiles,
   findSpanishProseInMarkdown,
@@ -17,17 +17,30 @@ import {
   findSpanishProseInYaml,
   gitHookDirectories,
   hashCommentRootFiles,
-  readGlossaryNouns,
+  glossaryNounsIn,
   scannedDirectories,
   scannedFilesIn,
   scannedDocDirectories,
   scannedShellDirectories,
-  scannedSqlDirectories,
   scannedYamlDirectories,
 } from "./check-comment-language.ts";
+import { isUnder, readCheckSettings } from "./check-settings.ts";
 
 const filePath = "src/routes/_app/example.tsx";
-const glossaryNouns = readGlossaryNouns(process.cwd());
+// A glossary of the tests' own, so that no project's words decide whether they pass.
+const glossary = [
+  "Persona",
+  "Nueva persona",
+  "Empleado",
+  "Administrador",
+  "Organización",
+  "Contraseña",
+  "Nota",
+  "Personal",
+]
+  .map((term) => `**\`term\`** — ui: "${term}"\n`)
+  .join("");
+const glossaryNouns = glossaryNounsIn(glossary, ["personal"]);
 
 function violationsIn(contents: string) {
   return findSpanishProseInSource({ contents, filePath, glossaryNouns });
@@ -253,11 +266,14 @@ describe("comment-language guardrail", () => {
     },
   );
 
-  // A clean run says nothing about a file the walk never reached: in en-escena the
+  // A clean run says nothing about a file the walk never reached: on one project the
   // gate twice passed because a new directory was not a scan root. Every tracked
   // file of a kind some scanner reads is read, or is a record exempt on purpose.
   test("every tracked file of a scannable kind is read, unless exempt", () => {
-    const scanned = new Set(scannedFilesIn(process.cwd()).map(({ filePath }) => filePath));
+    const settings = readCheckSettings();
+    const scanned = new Set(
+      scannedFilesIn(process.cwd(), settings).map(({ filePath }) => filePath),
+    );
     const tracked = execFileSync(
       "git",
       ["ls-files", "*.ts", "*.tsx", "*.mts", "*.mjs", "*.md", "*.sh", "*.yml", "*.yaml", "*.sql"],
@@ -268,9 +284,7 @@ describe("comment-language guardrail", () => {
     const exempt = (filePath: string) =>
       excludedYamlFiles.includes(filePath) ||
       excludedSourceFiles.includes(filePath) ||
-      excludedDocDirectories.some(
-        (excluded) => filePath === excluded || filePath.startsWith(`${excluded}/`),
-      );
+      isUnder(filePath, exemptDocsIn(settings));
 
     expect(tracked.filter((filePath) => !scanned.has(filePath) && !exempt(filePath))).toEqual([]);
   });
@@ -582,25 +596,22 @@ describe("comment-language guardrail, files without a scannable extension", () =
       ...scannedDocDirectories,
       ...scannedShellDirectories,
       ...scannedYamlDirectories,
-      ...scannedSqlDirectories,
       ...gitHookDirectories,
     ];
 
     for (const directory of roots) mkdirSync(path.join(root, directory), { recursive: true });
     write("GLOSSARY.md", "");
+    const migrations = [{ directory: "src/data/migrations", generate: "pnpm generate" }];
+    write("scripts/checks.json", JSON.stringify({ migrations }));
     write(`${gitHookDirectories[0]}/pre-commit`, "# Corre la suite antes del commit.\n");
     for (const fileName of hashCommentRootFiles) write(fileName, "# Se copia la app.\n");
-    write("src/organization/migrations/0001_example.sql", "-- Una fila por cada tenant.\n");
+    write("src/data/migrations/0001_example.sql", "-- Una fila por cada tenant.\n");
 
     try {
       const reported = (await checkCommentLanguage(root)).map((violation) => violation.filePath);
 
       expect(reported.sort()).toEqual(
-        [
-          ".env.example",
-          ".vite-hooks/pre-commit",
-          "src/organization/migrations/0001_example.sql",
-        ].sort(),
+        [".env.example", ".vite-hooks/pre-commit", "src/data/migrations/0001_example.sql"].sort(),
       );
     } finally {
       rmSync(root, { force: true, recursive: true });
