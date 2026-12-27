@@ -45,23 +45,18 @@ Status of an entry:
 - **Breaks if:** T3 gives each thread its own limit or drops the shared one; then a whole
   `pnpm test:workers` no longer competes with other threads.
 
-### workflow-weekly-deps
+### workflow-weekly-update
 
-- **Relies on:** T3 Labs → Workflows is on and runs `~/.t3/workflows/ringmaster-deps.ts`
-  (reviewed copy: [ringmaster-deps.ts.txt](../operations/t3-workflows/ringmaster-deps.ts.txt)).
-  An `every("1 hour")` trigger collapses the time the laptop or T3 was down into one run on wake,
-  rather than skipping the slot as `daily` does past 10 minutes. `store.transaction` reads and
-  sets `ringmaster/deps/claimed-week` atomically, so only one tick claims a week. An agent step's
-  `returns` schema comes back as its value through `t3_submit_output`, and with `quiet` a
-  babysitting agent may end turns without a result while it waits on checks; `pullRequests.wait`
-  with `until: "merged"` confirms against GitHub the merge the `babysit` agent reports. An agent's
-  `worktree` workspace from `origin/main` runs `t3.json`'s setup script. Evidence: none here yet,
-  since it has not run; mirana's copy of the same shape has (its `workflow-weekly-deps`).
-- **Used by:** [dependency-updates.md](./dependency-updates.md) § The workflow
+- **Relies on:** T3 Labs → Workflows is on and runs `~/.t3/workflows/weekly-update.ts`, which
+  updates stack and then every project that follows it, this one among them. The file and what it
+  needs of T3 are stack's
+  ([weekly-update.md](https://github.com/leomontigatti/stack/blob/main/docs/weekly-update.md) § The
+  workflow). Here it needs an agent's `worktree` workspace from `origin/main` to run `t3.json`'s
+  setup script.
+- **Used by:** [dependency-updates.md](./dependency-updates.md)
 - **Breaks if:** Labs workflows are turned off or removed, an `every` tick stops firing after the
-  laptop sleeps, or an agent's worktree no longer gets the setup script (the run then starts with
-  no `node_modules`). npm packages then stop being bumped, and nothing else says so; the fallback
-  is a T3 scheduled task with the prompt in dependency-updates.md § The workflow.
+  laptop sleeps, or an agent's worktree no longer gets the setup script. npm packages then stop being
+  bumped, and nothing else says so.
 
 ## Watching
 

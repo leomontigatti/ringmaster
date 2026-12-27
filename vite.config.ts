@@ -6,6 +6,7 @@ import viteReact from "@vitejs/plugin-react";
 import { defineConfig } from "vite-plus";
 import type { Plugin } from "vite-plus";
 
+import { productionBuild } from "./scripts/production-build.ts";
 import typeAssertionAllowlist from "./scripts/type-assertion-allowlist.json" with { type: "json" };
 import {
   copiedUiFiles,
@@ -68,6 +69,7 @@ export default defineConfig({
   plugins: process.env.VITEST
     ? []
     : [
+        productionBuild(),
         sqlAsText,
         // The dev server runs offline: no binding reaches Cloudflare.
         cloudflare({
