@@ -17,14 +17,13 @@ python3 -I ~/.agents/workflow/skills/domain-modeling/scripts/anchors.py   # ever
 Run this once, after your edits. Do not run `pnpm test` in a session: it runs
 both suites in series, and CI runs them again. `pnpm check` prints only the
 failures, each at its file and line; fix them and rerun it. Never pipe its output
-into `tail` or `head`, which hides the failure.
+into `tail` or `head`, which cuts what a failure printed.
 
-Run `pnpm typecheck` and `pnpm build` one after the other, never in parallel.
-
-Test runs queue across the laptop. `pnpm test:unit` and `pnpm test:workers` take one machine-wide
-lock (`scripts/test-lock.sh`, `/tmp/stack-vitest.lock`, shared with the sibling projects): a run that
-finds another session's tests holding it prints that it is waiting, and gives up after 15 minutes with
-exit code 75 and no tests run. Run Vitest through those scripts, never directly.
+Test runs, builds and the browser suite queue across the laptop: `pnpm test:unit`,
+`pnpm test:workers`, `pnpm build` and `pnpm test:e2e` take one machine-wide lock
+(`scripts/test-lock.sh`, `/tmp/stack-vitest.lock`, shared with the sibling projects), then wait for
+free memory. A run that waits says so, and after 15 minutes in all exits 75, nothing run: rerun
+it. Never run `vp test`, `vp build` or `playwright test` directly, which skips the queue.
 
 ## Heavy
 
