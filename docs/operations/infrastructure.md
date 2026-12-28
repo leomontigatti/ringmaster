@@ -79,15 +79,26 @@ From a clean checkout of the commit to deploy, with `pnpm install` done:
 
 1. **Sign in to Cloudflare**: `pnpm exec cf auth login`, as the account that owns the
    Worker.
-2. **Build and deploy**: `pnpm exec cf deploy --mode production`, which builds in that mode
-   (`.cloudflare/output`) and uploads and deploys a version; with `--dry-run` added it builds and
-   checks without sending anything. Keep `--mode production` on both: without it `cf` accepts a
-   build of any mode, such as one a `pnpm test:e2e` in the same checkout wrote. The first
-   deploy creates the Worker, the `ORGANIZATION` binding and the object class (`exports` in
-   `cloudflare.config.ts`), and prints the Worker's URL. It needs the two Clerk keys, which
-   cannot be set on a Worker that does not exist yet: pass them with `--secrets-file <file>`,
-   a file outside the checkout deleted after, and keep them out of the shell, whose values
-   would win.
+2. **Build, check, then deploy that build**:
+
+   ```sh
+   sh scripts/test-lock.sh sh -c 'pnpm build &&
+     pnpm exec cf deploy --prebuilt --mode production --dry-run &&
+     pnpm exec cf deploy --prebuilt --mode production'
+   ```
+
+   A `pnpm test:e2e` in the same checkout replaces the build (`.cloudflare/output`). The lock
+   keeps one out until the upload ends, and with the mode `cf` refuses a build made for
+   another: never leave either out. The build is a step of its own because `cf deploy --mode`
+   cannot run `vp build` itself, and `&&` keeps a failed one from uploading an older build. The
+   dry run sends nothing.
+
+   The first deploy creates the Worker, the `ORGANIZATION` binding and the object class
+   (`exports` in `cloudflare.config.ts`), and prints the Worker's URL. It needs the two Clerk
+   keys, which cannot be set on a Worker that does not exist yet: add `--secrets-file <file>` to
+   both `cf deploy` commands, a file outside the checkout deleted after, and keep the keys out
+   of the shell, whose values would win.
+
 3. **Set `SETUP_SECRET`** (above) when an organization is to be created.
 4. **Create the organization** and its first admin:
 
