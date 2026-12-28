@@ -79,13 +79,15 @@ From a clean checkout of the commit to deploy, with `pnpm install` done:
 
 1. **Sign in to Cloudflare**: `pnpm exec cf auth login`, as the account that owns the
    Worker.
-2. **Build and deploy**: `pnpm exec cf deploy`, which builds in the `production` mode
-   (`.cloudflare/output`) and uploads and deploys a version; `--dry-run` builds and checks
-   without sending anything. The first deploy creates the Worker, the `ORGANIZATION`
-   binding and the object class (`exports` in `cloudflare.config.ts`), and prints the
-   Worker's URL. It needs the two Clerk keys, which cannot be set on a Worker that does
-   not exist yet: pass them with `--secrets-file <file>`, a file outside the checkout
-   deleted after, and keep them out of the shell, whose values would win.
+2. **Build and deploy**: `pnpm exec cf deploy --mode production`, which builds in that mode
+   (`.cloudflare/output`) and uploads and deploys a version; with `--dry-run` added it builds and
+   checks without sending anything. Keep `--mode production` on both: without it `cf` accepts a
+   build of any mode, such as one a `pnpm test:e2e` in the same checkout wrote. The first
+   deploy creates the Worker, the `ORGANIZATION` binding and the object class (`exports` in
+   `cloudflare.config.ts`), and prints the Worker's URL. It needs the two Clerk keys, which
+   cannot be set on a Worker that does not exist yet: pass them with `--secrets-file <file>`,
+   a file outside the checkout deleted after, and keep them out of the shell, whose values
+   would win.
 3. **Set `SETUP_SECRET`** (above) when an organization is to be created.
 4. **Create the organization** and its first admin:
 
