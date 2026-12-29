@@ -2,7 +2,7 @@
 import "#/test-support/jsdom.ts";
 
 import { RouterProvider, createMemoryHistory } from "@tanstack/react-router";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import type { Role } from "#/lib/access.ts";
@@ -68,6 +68,13 @@ const type = (label: string, value: string) =>
   fireEvent.input(screen.getByLabelText(label), { target: { value } });
 const names = () => screen.getAllByRole("link", { name: /Prueba$/ }).map((one) => one.textContent);
 
+/** What is said under a field, by the ids it is described by. */
+const under = (label: string) =>
+  (screen.getByLabelText(label).getAttribute("aria-describedby") ?? "")
+    .split(" ")
+    .map((id) => document.querySelector(`[id="${id}"]`)?.textContent ?? "")
+    .join(" ");
+
 async function choose(action: string) {
   press("Acciones");
   fireEvent.click(await screen.findByRole("menuitem", { name: action }));
@@ -97,9 +104,13 @@ describe("a new person", () => {
     await open("/personal");
     press("Nueva persona");
     const dialog = within(await screen.findByRole("dialog"));
+    type("Contraseña inicial", "corta");
     fireEvent.click(dialog.getByRole("button", { name: "Crear persona" }));
 
-    expect(await dialog.findAllByText("Este campo es obligatorio.")).toHaveLength(3);
+    await waitFor(() => expect(under("Nombre")).toContain("Este campo es obligatorio."));
+    expect(under("Correo")).toContain("Este campo es obligatorio.");
+    expect(under("Contraseña inicial")).toContain("Es muy corta.");
+    expect(document.activeElement).toBe(screen.getByLabelText("Nombre"));
     expect(dialog.getByText("Elegí al menos un rol.")).toBeTruthy();
     expect(server.addStaffMember).not.toHaveBeenCalled();
   });
@@ -114,7 +125,7 @@ describe("a new person", () => {
     press("Empleado", "checkbox");
     server.addStaffMember.mockResolvedValueOnce({ ok: false, reason: "emailTaken" });
     press("Crear persona");
-    await screen.findByText("Ya hay una cuenta con ese correo.");
+    await waitFor(() => expect(under("Correo")).toContain("Ya hay una cuenta con ese correo."));
 
     server.addStaffMember.mockResolvedValueOnce({ ok: true, member: rita });
     press("Crear persona");
@@ -130,8 +141,33 @@ describe("a new person", () => {
   });
 });
 
+describe("leaving while a person is created", () => {
+  it("stays on the page gone to", async () => {
+    const router = await open("/personal");
+    press("Nueva persona");
+    await screen.findByRole("dialog");
+    type("Nombre", "Rita Prueba");
+    type("Correo", rita.email);
+    type("Contraseña inicial", "una clave larga");
+    press("Empleado", "checkbox");
+    let finish = () => {};
+    server.addStaffMember.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = () => resolve({ ok: true, member: rita });
+      }),
+    );
+    press("Crear persona");
+    await waitFor(() => expect(server.addStaffMember).toHaveBeenCalled());
+    await act(() => router.navigate({ to: "/" }));
+    await act(async () => finish());
+
+    expect(router.state.location.pathname).toBe("/");
+    expect(server.getMember).not.toHaveBeenCalled();
+  });
+});
+
 describe("a person's page", () => {
-  it("saves other roles, and says why the last admin's cannot go", async () => {
+  it("says why the last admin's roles cannot go, and shows the ones saved", async () => {
     server.getMember.mockResolvedValue({ ok: true, member: ana });
     await open("/personal/ana");
     press("Editar");
@@ -148,6 +184,12 @@ describe("a person's page", () => {
     expect(server.editMember).toHaveBeenCalledWith({
       data: { memberId: "ana", roles: ["staff"] },
     });
+
+    server.editMember.mockResolvedValueOnce({ ok: true });
+    server.getMember.mockResolvedValue({ ok: true, member: { ...ana, roles: ["staff"] } });
+    press("Guardar cambios");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByText("Empleado")).toBeTruthy();
   });
 
   it("asks before archiving, and restores at once", async () => {
@@ -179,7 +221,9 @@ describe("a person's page", () => {
     const question = within(await screen.findByRole("alertdialog"));
     fireEvent.click(question.getByRole("button", { name: "Archivar" }));
 
-    await screen.findByText("Tiene que quedar un administrador activo.");
+    const said = await screen.findByText("Tiene que quedar un administrador activo.");
+    expect(said.closest("main")).toBeNull();
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
   });
 
   it("keeps a starting password that could not be sent, and assigns it on trying again", async () => {
@@ -215,15 +259,17 @@ describe("changing one's password", () => {
     type("Contraseña nueva", "corta");
     type("Repetí la contraseña nueva", "otra");
     press("Cambiar contraseña");
-    await screen.findByText("Es muy corta.");
-    expect(screen.getByText("Las contraseñas no coinciden.")).toBeTruthy();
+    await waitFor(() => expect(under("Contraseña nueva")).toContain("Es muy corta."));
+    expect(under("Repetí la contraseña nueva")).toContain("Las contraseñas no coinciden.");
     expect(account.changePassword).not.toHaveBeenCalled();
 
     type("Contraseña nueva", "una clave larga");
     type("Repetí la contraseña nueva", "una clave larga");
     account.changePassword.mockResolvedValueOnce({ ok: false, reason: "wrongPassword" });
     press("Cambiar contraseña");
-    await screen.findByText("No es la contraseña actual.");
+    await waitFor(() =>
+      expect(under("Contraseña actual")).toContain("No es la contraseña actual."),
+    );
 
     account.changePassword.mockResolvedValueOnce({ ok: true });
     press("Cambiar contraseña");

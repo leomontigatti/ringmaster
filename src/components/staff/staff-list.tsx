@@ -1,5 +1,4 @@
 import { ArchiveIcon, PlusIcon, ShieldIcon, UserCogIcon } from "lucide-react";
-import { useState } from "react";
 
 import { ArchivedBadge } from "#/components/staff/archived.tsx";
 import { NewMemberDialog } from "#/components/staff/staff-dialogs.tsx";
@@ -38,15 +37,20 @@ const filters: Filter<Row>[] = [
     options: Object.entries(roleLabels).map(([value, label]) => ({ value, label })),
     holds: ({ roles }, value) => roles.some((role) => role === value),
   },
+  {
+    id: "archived",
+    label: "Archivados",
+    icon: ArchiveIcon,
+    options: [{ value: "included", label: "Incluidos" }],
+    holds: () => true,
+    holdsWhenOff: ({ active }) => active,
+  },
 ];
 
 export function StaffList({ staff }: { staff: StaffMember[] }) {
   const adding = useDialog();
-  const [archived, setArchived] = useState<string | null>(null);
   const list = useList({
-    rows: staff
-      .filter(({ active }) => active || archived !== null)
-      .map((member) => ({ ...member, id: member.memberId })),
+    rows: staff.map((member) => ({ ...member, id: member.memberId })),
     columns,
     filters,
     search: {
@@ -61,22 +65,7 @@ export function StaffList({ staff }: { staff: StaffMember[] }) {
       action={<HeaderButton icon={PlusIcon} label="Nueva persona" onClick={adding.show} />}
     >
       {/* An organization always has an active admin, so the list is never empty. */}
-      <DataTable
-        icon={UserCogIcon}
-        columns={columns}
-        {...list}
-        filters={[
-          ...(list.filters ?? []),
-          {
-            id: "archived",
-            label: "Archivados",
-            icon: ArchiveIcon,
-            options: [{ value: "included", label: "Incluidos" }],
-            value: archived,
-            onPick: setArchived,
-          },
-        ]}
-      />
+      <DataTable icon={UserCogIcon} columns={columns} {...list} />
       <NewMemberDialog {...adding.shown} />
     </ListPage>
   );

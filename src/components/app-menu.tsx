@@ -1,14 +1,12 @@
-import { Link, useRouter } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { KeyRoundIcon, StoreIcon } from "lucide-react";
 
 import { navFor, passwordChangePath } from "#/components/app-nav.ts";
-import { serverAnswer, shownPath } from "#/components/save-failure.ts";
 import { useSignOut } from "#/components/sign-in-provider.tsx";
 import { AccountMenu } from "#/components/ui/account-menu.tsx";
 import { DropdownMenuItem } from "#/components/ui/dropdown-menu.tsx";
 import { MainMenu } from "#/components/ui/sidebar.tsx";
 import type { Role } from "#/lib/access.ts";
-import { startNewSession } from "#/lib/session-change.ts";
 
 // What the app's frame shows: the member's account and the pages.
 
@@ -17,19 +15,7 @@ export function MemberMenu({
 }: {
   viewer: { name: string; email: string; organizationName: string };
 }) {
-  const router = useRouter();
-  const endSession = useSignOut();
-
-  async function signOut() {
-    const signedOut = await serverAnswer("sign-out", shownPath(router), async () => {
-      await endSession();
-      return { ok: true as const };
-    });
-    if (signedOut !== null) {
-      startNewSession("/ingresar");
-    }
-  }
-
+  const signOut = useSignOut();
   return (
     <AccountMenu
       organization={viewer.organizationName}

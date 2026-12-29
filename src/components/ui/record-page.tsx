@@ -55,9 +55,12 @@ export const HeaderButton = (props: {
 /** What else can be done from a record's page: `children` are `DropdownMenuItem`s, each with an icon. */
 export const ActionsMenu = ({ children }: { children: ReactNode }) => (
   <DropdownMenu>
-    <DropdownMenuTrigger render={<Button variant="outline" />}>
-      <EllipsisIcon aria-hidden="true" /> <span className="max-sm:sr-only">Acciones</span>
-    </DropdownMenuTrigger>
+    <Tooltip>
+      <TooltipTrigger render={<DropdownMenuTrigger render={<Button variant="outline" />} />}>
+        <EllipsisIcon aria-hidden="true" /> <span className="max-sm:sr-only">Acciones</span>
+      </TooltipTrigger>
+      <TooltipContent className="sm:hidden">Acciones</TooltipContent>
+    </Tooltip>
     <DropdownMenuContent align="end">{children}</DropdownMenuContent>
   </DropdownMenu>
 );

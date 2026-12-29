@@ -1,4 +1,5 @@
 import type { Refusals } from "#/hooks/use-save.ts";
+import { passwordLengthText } from "#/lib/password-change.ts";
 import type {
   addStaffMember,
   changeMemberActive,
@@ -27,8 +28,8 @@ export const staffRefusals: Refusals<StaffRefusal> = {
   notFound: { text: "Ya no encontramos a esta persona." },
   lastAdmin: { field: "roles", text: "Tiene que quedar un administrador activo." },
   emailTaken: { field: "email", text: "Ya hay una cuenta con ese correo." },
-  passwordTooShort: { field: "password", text: "Es muy corta." },
-  passwordTooLong: { field: "password", text: "Es muy larga." },
+  passwordTooShort: { field: "password", text: passwordLengthText.short },
+  passwordTooLong: { field: "password", text: passwordLengthText.long },
   passwordRejected: { field: "password", text: "Es demasiado común." },
 };
 

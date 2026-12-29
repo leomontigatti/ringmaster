@@ -280,7 +280,7 @@ test("a page that failed to load tries again", async () => {
   vi.restoreAllMocks();
 });
 
-test("a list's page has its name and its create in the bar, and its records open by their name", async () => {
+test("a list's page has its name, its create and the links to its records", async () => {
   const onClick = vi.fn();
   await open(
     <ListPage
@@ -296,7 +296,7 @@ test("a list's page has its name and its create in the bar, and its records open
   expect(onClick).toHaveBeenCalledOnce();
 });
 
-test("a record's page has the way back to its list, its actions, and its narrow column when it has one", async () => {
+test("a record's page has the way back to its list, its actions and its narrow column", async () => {
   const onArchive = vi.fn();
   const onEdit = vi.fn();
   const parent = { label: "Clientes", to: "/" as const };

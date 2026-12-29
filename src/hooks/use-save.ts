@@ -1,7 +1,7 @@
 import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 
-import { answerOrNull, shownPath } from "#/components/save-failure.ts";
+import { answerOrNull, failedText, shownPath } from "#/components/save-failure.ts";
 
 /** What a form's problem is about: one of its fields, by its name, or `form`. */
 export type Problems = ReadonlyMap<PropertyKey, string>;
@@ -15,7 +15,8 @@ const succeeded = <Answer extends { ok: boolean }>(
 
 /**
  * A form's submit: `save` makes the call, and `done` follows while the form still says it is saving.
- * A refusal, or a call that failed, is a problem of the form, which keeps what it holds.
+ * A refusal, or a call that failed, is a problem of the form, which keeps what it holds. `isHere` says
+ * whether the page it was sent from is still open: only then may `done` go on to another.
  */
 export function useSave<Reason extends string>(tag: string, refusals: Refusals<Reason>) {
   const router = useRouter();
@@ -24,18 +25,20 @@ export function useSave<Reason extends string>(tag: string, refusals: Refusals<R
 
   async function save<Answer extends { ok: true } | { ok: false; reason: Reason }>(
     call: () => Promise<Answer>,
-    done: (answer: Answer & { ok: true }) => void | Promise<void>,
+    done: (answer: Answer & { ok: true }, isHere: () => boolean) => void | Promise<void>,
   ) {
+    const { pathname } = router.state.location;
+    const isHere = () => router.state.location.pathname === pathname;
     setSaving(true);
     setProblems(new Map());
     const answer = await answerOrNull(tag, shownPath(router), call);
     if (answer && succeeded(answer)) {
-      await done(answer);
+      await done(answer, isHere);
     } else if (answer && !answer.ok) {
       const { field = "form", text } = refusals[answer.reason];
       setProblems(new Map([[field, text]]));
     } else {
-      setProblems(new Map([["form", "No pudimos completar la acción. Probá de nuevo."]]));
+      setProblems(new Map([["form", failedText]]));
     }
     setSaving(false);
   }

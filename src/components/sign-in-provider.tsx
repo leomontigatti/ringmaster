@@ -1,8 +1,10 @@
 import { esUY } from "@clerk/localizations";
 import { ClerkProvider, SignIn, useAuth, useClerk } from "@clerk/react";
+import { useRouter } from "@tanstack/react-router";
 import { createContext, useContext, useState } from "react";
 import type { ReactNode } from "react";
 
+import { serverAnswer, shownPath } from "#/components/save-failure.ts";
 import { Button } from "#/components/ui/button.tsx";
 import { CardPage } from "#/components/ui/card-page.tsx";
 import { startNewSession } from "#/lib/session-change.ts";
@@ -18,9 +20,19 @@ const SignOutContext = createContext<() => Promise<void>>(async () => {
   await signOutOfDev();
 });
 
-/** Ends the signed-in member's session, Clerk's or the dev sign-in's. */
+/** Ends the signed-in member's session, Clerk's or the dev sign-in's, or says in a toast that it could not. */
 export function useSignOut() {
-  return useContext(SignOutContext);
+  const router = useRouter();
+  const endSession = useContext(SignOutContext);
+  return async () => {
+    const ended = await serverAnswer("sign-out", shownPath(router), async () => {
+      await endSession();
+      return true;
+    });
+    if (ended) {
+      startNewSession("/ingresar");
+    }
+  };
 }
 
 export function SignInProvider(props: { config: SignInConfig; children: ReactNode }) {
@@ -69,7 +81,7 @@ function RefusedAccount() {
   async function handleSignOut() {
     setPending(true);
     await signOut();
-    startNewSession("/ingresar");
+    setPending(false);
   }
 
   return (

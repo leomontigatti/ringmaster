@@ -1,14 +1,15 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 
-import { SaveForm, requiredText } from "#/components/save-form.tsx";
+import { SaveForm } from "#/components/save-form.tsx";
 import { Alert, AlertDescription, AlertTitle } from "#/components/ui/alert.tsx";
 import { Card, CardContent } from "#/components/ui/card.tsx";
 import { Field } from "#/components/ui/field.tsx";
 import { PasswordInput } from "#/components/ui/password-input.tsx";
 import { TopBar } from "#/components/ui/top-bar.tsx";
 import { useSave } from "#/hooks/use-save.ts";
-import { fitsMaxPasswordBytes, minPasswordLength, passwordHint } from "#/lib/password-change.ts";
+import { requiredText } from "#/lib/form-text.ts";
+import { newPasswordProblem, passwordHint, passwordLengthText } from "#/lib/password-change.ts";
 import { changePassword } from "#/server/account.functions.ts";
 
 export const Route = createFileRoute("/_app/cambiar-contrasena")({
@@ -16,22 +17,7 @@ export const Route = createFileRoute("/_app/cambiar-contrasena")({
   component: ChangePassword,
 });
 
-const tooShort = "Es muy corta.";
-const tooLong = "Es muy larga.";
 const samePassword = "Es la misma que la actual.";
-
-function newPasswordProblem(values: { current: string; next: string }) {
-  if (values.next === "") {
-    return requiredText;
-  }
-  if (values.next.length < minPasswordLength) {
-    return tooShort;
-  }
-  if (!fitsMaxPasswordBytes(values.next)) {
-    return tooLong;
-  }
-  return values.next === values.current ? samePassword : undefined;
-}
 
 function repeatedProblem(values: { next: string; repeated: string }) {
   if (values.repeated === "") {
@@ -50,8 +36,8 @@ function ChangePassword() {
     mustChangePassword: { text: "Elegí una contraseña nueva para continuar." },
     invalidInput: { text: "Revisá los datos." },
     wrongPassword: { field: "current", text: "No es la contraseña actual." },
-    passwordTooShort: { field: "next", text: tooShort },
-    passwordTooLong: { field: "next", text: tooLong },
+    passwordTooShort: { field: "next", text: passwordLengthText.short },
+    passwordTooLong: { field: "next", text: passwordLengthText.long },
     passwordRejected: { field: "next", text: "Es demasiado común." },
     samePassword: { field: "next", text: samePassword },
   });
@@ -59,7 +45,9 @@ function ChangePassword() {
   function submit() {
     const wrong = Object.entries({
       current: values.current === "" ? requiredText : undefined,
-      next: newPasswordProblem(values),
+      next:
+        newPasswordProblem(values.next) ??
+        (values.next === values.current ? samePassword : undefined),
       repeated: repeatedProblem(values),
     }).flatMap(([key, problem]) => (problem ? [[key, problem] as const] : []));
     if (wrong.length > 0) {
@@ -69,9 +57,11 @@ function ChangePassword() {
     const data = { currentPassword: values.current, newPassword: values.next };
     void save(
       () => changePassword({ data }),
-      async () => {
+      async (_, isHere) => {
         await router.invalidate();
-        await router.navigate({ to: "/" });
+        if (isHere()) {
+          await router.navigate({ to: "/" });
+        }
       },
     );
   }

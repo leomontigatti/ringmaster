@@ -8,6 +8,7 @@
 // still loading misses the event; the signed-in layout catches it by asking the
 // server who is signed in once it mounts (`useSessionGuard` in `src/hooks/use-session-guard.ts`).
 
+import { leaveWithoutAsking } from "#/lib/leaving.ts";
 import { errorClass, log } from "#/lib/log.ts";
 
 const storageKey = "ringmaster-session-changed";
@@ -20,6 +21,7 @@ export function isSignedInAs(
 }
 
 export function reloadForNewSession(): void {
+  leaveWithoutAsking();
   window.location.reload();
 }
 
@@ -29,6 +31,7 @@ export function startNewSession(path: string): void {
   } catch (error) {
     log.warn("session-change", "could not tell other tabs", { error: errorClass(error) });
   }
+  leaveWithoutAsking();
   window.location.assign(path);
 }
 

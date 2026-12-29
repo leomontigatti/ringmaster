@@ -2,7 +2,7 @@ import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import type { ReactNode } from "react";
 
-import { SaveForm, requiredText } from "#/components/save-form.tsx";
+import { SaveForm } from "#/components/save-form.tsx";
 import { RolesField } from "#/components/staff/roles-field.tsx";
 import { staffRefusals } from "#/components/staff/staff-refusals.ts";
 import { Dialog, DialogContent, DialogHeader } from "#/components/ui/dialog.tsx";
@@ -12,7 +12,8 @@ import { Input } from "#/components/ui/input.tsx";
 import { PasswordInput } from "#/components/ui/password-input.tsx";
 import { toast } from "#/components/ui/toast.ts";
 import { useSave } from "#/hooks/use-save.ts";
-import { passwordHint } from "#/lib/password-change.ts";
+import { requiredText } from "#/lib/form-text.ts";
+import { newPasswordProblem, passwordHint } from "#/lib/password-change.ts";
 import { memberUpdateSchema, staffInputSchema } from "#/lib/staff.ts";
 import type { StaffInput } from "#/lib/staff.ts";
 import type { StaffMember } from "#/organization/staff.ts";
@@ -64,13 +65,16 @@ function NewMember({ onClose }: { onClose: () => void }) {
     if (key === "email" && values.email.trim() !== "") {
       return "Revisá el correo.";
     }
+    if (key === "password") {
+      return newPasswordProblem(values.password) ?? requiredText;
+    }
     return key === "name" && values.name.trim() !== "" ? "Hasta 200 caracteres." : requiredText;
   }
 
   function submit() {
     const input = staffInputSchema.safeParse(values);
     const wrong = new Set(input.error?.issues.map(({ path }) => path[0] ?? "form"));
-    if (values.password === "") {
+    if (newPasswordProblem(values.password)) {
       wrong.add("password");
     }
     if (!input.success || wrong.size > 0) {
@@ -79,10 +83,12 @@ function NewMember({ onClose }: { onClose: () => void }) {
     }
     void save(
       () => addStaffMember({ data: input.data }),
-      async ({ member }) => {
+      async ({ member }, isHere) => {
         await router.invalidate();
-        onClose();
-        await navigate({ to: "/personal/$memberId", params: { memberId: member.memberId } });
+        if (isHere()) {
+          onClose();
+          await navigate({ to: "/personal/$memberId", params: { memberId: member.memberId } });
+        }
       },
     );
   }
@@ -186,8 +192,9 @@ function StartingPassword({ member, onClose }: { member: StaffMember; onClose: (
   const leave = useDialogForm({ values: password, isSaving });
 
   function submit() {
-    if (password === "") {
-      setProblems(new Map([["password", requiredText]]));
+    const problem = newPasswordProblem(password);
+    if (problem) {
+      setProblems(new Map([["password", problem]]));
       return;
     }
     void save(

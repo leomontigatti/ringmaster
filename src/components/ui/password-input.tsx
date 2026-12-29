@@ -15,6 +15,7 @@ import {
   inputGroupControlClassName,
 } from "#/components/ui/input-group.tsx";
 import { inputClassName } from "#/components/ui/input.tsx";
+import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip.tsx";
 
 /**
  * A password, hidden as it is typed, with an eye that shows it. It hides again as its form submits.
@@ -43,17 +44,24 @@ export function PasswordInput(props: {
         <PasswordInputControl className={cn(inputClassName, inputGroupControlClassName)} />
         <InputGroupAddon align="inline-end">
           {/* Its name stays: `aria-pressed` says whether the password shows. */}
-          <PasswordInputToggle
-            aria-label="Mostrar contraseña"
-            className={cn(
-              buttonVariants({ size: "icon-xs", variant: "ghost" }),
-              inputGroupButtonVariants({ size: "icon-xs" }),
-            )}
-          >
-            {({ visible }) =>
-              visible ? <EyeIcon aria-hidden="true" /> : <EyeOffIcon aria-hidden="true" />
-            }
-          </PasswordInputToggle>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <PasswordInputToggle
+                  aria-label="Mostrar contraseña"
+                  className={cn(
+                    buttonVariants({ size: "icon-xs", variant: "ghost" }),
+                    inputGroupButtonVariants({ size: "icon-xs" }),
+                  )}
+                >
+                  {({ visible }) =>
+                    visible ? <EyeIcon aria-hidden="true" /> : <EyeOffIcon aria-hidden="true" />
+                  }
+                </PasswordInputToggle>
+              }
+            />
+            <TooltipContent>Mostrar contraseña</TooltipContent>
+          </Tooltip>
         </InputGroupAddon>
       </InputGroup>
     </PasswordInputPart>

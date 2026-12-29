@@ -6,6 +6,8 @@ import { errorClass, log } from "#/lib/log.ts";
 
 import { toast } from "#/components/ui/toast.ts";
 
+export const failedText = "No pudimos completar la acción. Probá de nuevo.";
+
 /**
  * The server's answer, or null when the call threw, which only a form that tells
  * the user itself asks for: anything else takes `serverAnswer`. The log
@@ -31,12 +33,18 @@ export async function answerOrNull<T>(
 export async function serverAnswer<T>(tag: string, path: string, call: () => Promise<T>) {
   const answer = await answerOrNull(tag, path, call);
   if (answer === null) {
-    toast.destructive("No pudimos completar la acción. Probá de nuevo.");
+    toast.destructive(failedText);
   }
   return answer;
 }
 
-/** The page on screen: while a navigation loads, the form left behind is still shown. */
+/**
+ * The page on screen, for the log: while a navigation loads, the form left behind is still shown.
+ * An address that is no page's stays out of it, since it can hold anything.
+ */
 export function shownPath(router: AnyRouter) {
+  if (router.state.matches.at(-1)?.routeId === "/_app/$") {
+    return "/$";
+  }
   return (router.state.resolvedLocation ?? router.state.location).pathname;
 }

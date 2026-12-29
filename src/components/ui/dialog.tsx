@@ -6,6 +6,7 @@ import {
   Dialog as DialogRoot,
   DialogTitle,
 } from "@ui-sdk/react/dialog";
+import { useBlocker, useRouter } from "@tanstack/react-router";
 import { cn } from "cn";
 import { XIcon } from "lucide-react";
 import {
@@ -26,19 +27,27 @@ import { DialogFormContext } from "#/components/ui/dialog-form.ts";
 import type { DialogFormState } from "#/components/ui/dialog-form.ts";
 import { IconTooltip } from "#/components/ui/icon-tooltip.tsx";
 import { backdropClassName, centredClassName, footerClassName } from "#/components/ui/overlay.ts";
+import { asksBeforeUnload } from "#/lib/leaving.ts";
 
 // A form over the page it was opened from. Look: shadcn/ui's dialog (MIT, LICENSE-shadcn-ui.txt).
 
+interface Question {
+  discard: () => void;
+  /** Called on going back to the form, for what waits on the answer. */
+  onKeep?: () => void;
+}
+
 const QuestionContext = createContext<{
   /** Asked in place of the form; `discard` is what was asked for. */
-  question: { discard: () => void } | null;
+  question: Question | null;
   keepEditing: () => void;
   isSaving: boolean;
 } | null>(null);
 
 /**
  * Closes by its ✕, Escape or a form's `Cancelar`, never by a click outside. With a form that
- * calls `useDialogForm`, it asks before losing what was written, and stays while it saves.
+ * calls `useDialogForm`, it asks before losing what was written, also when what would lose it is
+ * leaving the page, and stays while it saves.
  */
 export function Dialog(props: {
   open: boolean;
@@ -47,9 +56,10 @@ export function Dialog(props: {
 }) {
   const { onOpenChange } = props;
   const [forms, setForms] = useState<ReadonlyMap<string, DialogFormState>>(new Map());
-  const [question, setQuestion] = useState<{ id: string; discard: () => void } | null>(null);
+  const [question, setQuestion] = useState<(Question & { id: string }) | null>(null);
   const isSaving = [...forms.values()].some((form) => form.isSaving);
-  const changed = [...forms].find(([, form]) => form.isChanged);
+  const changed = [...forms].find(([, form]) => form.isChanged)?.[0];
+  const router = useRouter({ warn: false });
 
   const report = useCallback((id: string, form: DialogFormState | null) => {
     setForms((last) => {
@@ -67,17 +77,19 @@ export function Dialog(props: {
     }
   }, []);
   const focused = useRef<Element | null>(null);
-  const ask = useCallback((id: string, discard: () => void) => {
+  const ask = useCallback((id: string, discard: () => void, onKeep?: () => void) => {
     // Read before the form hides, which takes the focus from it.
     focused.current = document.activeElement;
-    setQuestion({ id, discard });
+    setQuestion({ id, discard, onKeep });
   }, []);
+  const onKeep = question?.onKeep;
   const keepEditing = useCallback(() => {
     flushSync(() => setQuestion(null));
+    onKeep?.();
     if (focused.current instanceof HTMLElement) {
       focused.current.focus();
     }
-  }, []);
+  }, [onKeep]);
   const formContext = useMemo(() => ({ report, ask }), [report, ask]);
   const questionContext = useMemo(
     () => ({ question, keepEditing, isSaving }),
@@ -100,7 +112,7 @@ export function Dialog(props: {
               keepEditing();
             } else if (changed) {
               details.cancel();
-              ask(changed[0], () => onOpenChange(false));
+              ask(changed, () => onOpenChange(false));
             } else {
               onOpenChange(false);
             }
@@ -108,9 +120,59 @@ export function Dialog(props: {
         >
           {props.children}
         </DialogRoot>
+        {/* A test may draw a dialog with no router around it. */}
+        {router && props.open && changed !== undefined && !isSaving && (
+          <AskOnLeaving
+            ask={(discard, onKeep) =>
+              ask(
+                changed,
+                () => {
+                  onOpenChange(false);
+                  discard();
+                },
+                onKeep,
+              )
+            }
+          />
+        )}
       </QuestionContext>
     </DialogFormContext>
   );
+}
+
+/** While it is there, leaving the page asks first: a link, the browser's back, or closing the tab. */
+function AskOnLeaving(props: { ask: (discard: () => void, onKeep: () => void) => void }) {
+  const { ask } = props;
+  const isHere = useRef(false);
+  useEffect(() => {
+    isHere.current = true;
+    return () => {
+      isHere.current = false;
+    };
+  }, []);
+  /** Stays on the page: the answer to what an earlier question was about. */
+  const stay = useRef<(() => void) | null>(null);
+  useBlocker({
+    enableBeforeUnload: asksBeforeUnload,
+    shouldBlockFn: async ({ current, next }) => {
+      // A save closes the dialog and goes on to the record at once: let React close it first.
+      await new Promise((resolve) => {
+        setTimeout(resolve);
+      });
+      if (!isHere.current || current.pathname === next.pathname) {
+        return false;
+      }
+      stay.current?.();
+      return new Promise<boolean>((resolve) => {
+        stay.current = () => resolve(true);
+        ask(
+          () => resolve(false),
+          () => resolve(true),
+        );
+      });
+    },
+  });
+  return null;
 }
 
 /** On a phone: against the bottom of the screen, or of what the keyboard leaves of it. */

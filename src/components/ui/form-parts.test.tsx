@@ -341,3 +341,16 @@ test("a password takes its field's name, hides what is typed, and shows it on as
   typeInto(box, "otra");
   expect(onValueChange).toHaveBeenCalledWith("otra");
 });
+
+test("a password with a name is read from its form", () => {
+  render(
+    <form method="post" noValidate aria-label="Ingreso">
+      <Field label="Contraseña">
+        <PasswordInput name="password" autoComplete="current-password" />
+      </Field>
+    </form>,
+  );
+  typeInto(screen.getByLabelText("Contraseña"), "secreta");
+  const form = screen.getByRole<HTMLFormElement>("form", { name: "Ingreso" });
+  expect(new FormData(form).get("password")).toBe("secreta");
+});

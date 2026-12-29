@@ -6,8 +6,6 @@ import { DialogFooter } from "#/components/ui/dialog.tsx";
 import { useFocusFirstProblem } from "#/hooks/use-focus-first-problem.ts";
 import type { Problems } from "#/hooks/use-save.ts";
 
-export const requiredText = "Este campo es obligatorio.";
-
 /** A form: what is wrong with it as a whole, its fields and its buttons. `useSave` submits it. */
 export function SaveForm(props: {
   problems: Problems;
@@ -44,7 +42,10 @@ export function SaveForm(props: {
           <AlertDescription>{problems.get("form")}</AlertDescription>
         </Alert>
       )}
-      {props.children}
+      {/* What is sent is what is written: nothing changes until it is saved. */}
+      <div inert={props.isSaving} className="flex flex-col gap-4">
+        {props.children}
+      </div>
       {props.onCancel ? (
         <DialogFooter>
           <Button variant="outline" disabled={props.isSaving} onClick={props.onCancel}>

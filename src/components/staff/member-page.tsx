@@ -1,5 +1,6 @@
 import { useRouter } from "@tanstack/react-router";
 import { ArchiveIcon, ArchiveRestoreIcon, KeyRoundIcon } from "lucide-react";
+import { useState } from "react";
 
 import { serverAnswer, shownPath } from "#/components/save-failure.ts";
 import { ArchivedBadge } from "#/components/staff/archived.tsx";
@@ -24,8 +25,10 @@ export function MemberPage({ member }: { member: StaffMember }) {
   const editing = useDialog();
   const archiving = useDialog();
   const assigning = useDialog();
+  const [isChanging, setChanging] = useState(false);
 
   async function setActive(next: boolean) {
+    setChanging(true);
     const answer = await serverAnswer("member-active", shownPath(router), () =>
       changeMemberActive({ data: { memberId, active: next } }),
     );
@@ -34,6 +37,7 @@ export function MemberPage({ member }: { member: StaffMember }) {
     } else if (answer) {
       toast.destructive(staffRefusals[answer.reason].text);
     }
+    setChanging(false);
   }
 
   return (
@@ -47,7 +51,7 @@ export function MemberPage({ member }: { member: StaffMember }) {
             <AlertTitle>Persona archivada</AlertTitle>
             <AlertDescription>No puede ingresar a ringmaster.</AlertDescription>
             <AlertAction>
-              <Button variant="link" onClick={() => setActive(true)}>
+              <Button variant="link" pending={isChanging} onClick={() => void setActive(true)}>
                 Restaurar
               </Button>
             </AlertAction>
@@ -65,7 +69,11 @@ export function MemberPage({ member }: { member: StaffMember }) {
               <ArchiveIcon aria-hidden="true" /> Archivar
             </DropdownMenuItem>
           ) : (
-            <DropdownMenuItem value="restore" onClick={() => void setActive(true)}>
+            <DropdownMenuItem
+              value="restore"
+              disabled={isChanging}
+              onClick={() => void setActive(true)}
+            >
               <ArchiveRestoreIcon aria-hidden="true" /> Restaurar
             </DropdownMenuItem>
           )}
