@@ -12,8 +12,15 @@
   },
   "fileTokens": {
     "docAllowances": {
-      "docs/agents/style-guide.md": 37376,
       "docs/agents/validation.md": 29435
+    },
+    "exemptSources": {
+      "src/components/ui": "the parts every project shares, copied in whole"
+    }
+  },
+  "typeAssertions": {
+    "exemptDirectories": {
+      "src/components/ui": "the parts every project shares, checked in stack (docs/adr/0001)"
     }
   }
 }

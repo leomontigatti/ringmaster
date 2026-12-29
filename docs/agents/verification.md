@@ -106,7 +106,7 @@ lists them with their lines.
 
 ### Document shell, theme
 
-Paths: `__root.tsx`, `styles.css`.
+Paths: `__root.tsx`, `styles.css`, `theme.css`.
 
 Open `/`, at 1440 and 1280, light and dark; no console error.
 
@@ -114,37 +114,19 @@ Open `/`, at 1440 and 1280, light and dark; no console error.
 
 Paths: `ingresar.tsx`, `_app.tsx`, `_app/index.tsx`, `src/server/caller.ts`, `src/server/sign-in.functions.ts`, `src/components/sign-in-provider.tsx`, `src/hooks/use-session-guard.ts`.
 
-Signed out, `/` lands on `/ingresar`, and another page (`/personal/nueva`) on `/ingresar?volver=…`, where signing in opens the page asked for; a `volver` naming another site (`/ingresar?volver=%2F%09%2Fevil.example`) lands on `/` instead. With Clerk, a page loaded after a minute idle (its session token expired) passes through Clerk's handshake and stays on its page, and an account Clerk signs in but ringmaster refuses (an archived member) gets `Sin acceso a ringmaster` with `Cerrar sesión` on `/ingresar`, not a redirect loop; an empty `Ingresar` shows `Ingresá tu correo y tu contraseña.`, with no browser popup. Sign in as an admin from `setup:organization`: held on `/cambiar-contrasena` until the starting password is replaced, then `/` opens `Inicio`, an empty state greeting the member by name, with the organization name atop the sidebar. The sidebar links group as `General` and `Administración`, the current page marked, with `Personal` for admins only; the trigger collapses it to icons with tooltips, and at 390 wide it opens over the page and closes on a link. The top bar shows the breadcrumbs beside the trigger (`Administración › Personal › <member>` on a member's page: the sidebar group is text, every other step but the last a link), and at its end the account menu, which changes the password and signs out: every other open tab of the app reloads onto `/ingresar`, and Back shows no signed-in page. `curl` `POST /api/auth/sign-up/email` is refused.
+Signed out, `/` lands on `/ingresar`, and another page (`/personal`) on `/ingresar?volver=…`, where signing in opens the page asked for; a `volver` naming another site (`/ingresar?volver=%2F%09%2Fevil.example`) lands on `/` instead. With Clerk, a page loaded after a minute idle (its session token expired) passes through Clerk's handshake and stays on its page, and an account Clerk signs in but ringmaster refuses (an archived member) gets `Sin acceso a ringmaster` with `Cerrar sesión` on `/ingresar`, not a redirect loop; an empty `Ingresar` shows `Ingresá tu correo y tu contraseña.`, with no browser popup. Sign in as an admin from `setup:organization`: held on `/cambiar-contrasena` until the starting password is replaced, then `/` opens `Inicio`, an empty state greeting the member by name, with the organization name atop the sidebar. The sidebar marks the current page, with `Personal` for admins only; the button at the top bar's start folds it to icons with tooltips, which a reload keeps, and at 390 wide it opens over the page and closes on a link. The top bar names the page (`Personal › <member>` on a member's, and at 390 an arrow back to the list). The organization's name opens the account menu, to its right at 1440 and under it at 390, which changes the password and signs out: every other open tab of the app reloads onto `/ingresar`, and Back shows no signed-in page. `curl` `POST /api/auth/sign-up/email` is refused.
 
 ### Staff
 
-Paths: `_app/personal/`, `src/organization/staff.ts`, `src/organization/members.ts`, `src/organization/accounts.ts`, `src/server/staff.functions.ts`, `src/components/admin-form.tsx`.
+Paths: `_app/personal/`, `src/organization/staff.ts`, `src/organization/members.ts`, `src/organization/accounts.ts`, `src/server/staff.functions.ts`, `src/components/staff/`, `src/components/save-form.tsx`, `src/hooks/use-save.ts`.
 
-As an admin, `/personal` lists the staff with their roles and `Archivado` on an archived member (no badge on the rest), and its search finds a member by name or email as you type. Create a member as `Administrador`, `Empleado` or both, then sign in as them with the starting password (held on `/cambiar-contrasena`). A row's name opens the member's page, their edit form, titled by their name: `Nombre` and `Correo` read-only under the info alert that they are the account's, and `Roles` as checkboxes. Its `Acciones` menu holds `Asignar contraseña inicial`, a dialog that closes on the toast `Contraseña asignada`, then `Archivar` (their open session ends, sign-in refused, and the page shows the `Persona archivada` alert with `Restaurar`) or `Restaurar`. Removing the last admin's role or archiving them shows the refusal. A non-admin sees no `Personal` link and `/personal` refuses.
+As an admin, `/personal` lists the active staff with their roles, and `Archivados` adds the archived ones, with their badge; its search finds a member by name or email as you type. `Nueva persona` opens a dialog: submitted empty, each error sits under its field and the focus lands on the first one; an email already in use shows under `Correo`; closing it with something written asks first. Create a member as `Administrador`, `Empleado` or both: their page opens. Then sign in as them with the starting password (held on `/cambiar-contrasena`). The member's page shows their email and roles, and `Editar` opens their roles in a dialog. `Acciones` holds `Asignar contraseña inicial`, a dialog that closes on the toast `Contraseña asignada`, then `Archivar`, which asks (their open session ends, sign-in refused, and the page shows the `Persona archivada` alert with `Restaurar`), or `Restaurar`. Removing the last admin's role says so under `Roles`, and archiving them in a toast. A member who does not exist gets `No encontramos a esta persona`. A non-admin sees no `Personal` link, and `/personal` says they have no access.
 
-### Fields
+### Changing one's password
 
-Paths: `src/components/ui/field.tsx`, `src/components/form-fields.tsx`, `src/components/phone-field.tsx`, `src/components/date-time-input.tsx`, `src/components/date-time-text.ts`, `src/lib/dates.ts`, `_app/dev/patrones.tsx`.
+Paths: `_app/cambiar-contrasena.tsx`, `src/lib/password-change.ts`.
 
-`/dev/patrones` shows every field pattern, and with a production build the route is not found. Its `Campos por tamaño` keeps each row's fields on one line at 1440 and stacks them at 390.
-
-### Empty states
-
-Paths: `src/components/empty-state.tsx`.
-
-`/` shows `EmptyState` greeting the member. `/dev/patrones` shows the cases: `Sin datos` with its button, `Sin datos activos`, `Sin datos, sin permiso para agregar` with the description alone, and `Búsqueda sin resultados`. On `/personal`, a search that matches nobody suggests another search.
-
-### Tables
-
-Paths: `src/components/data-table.tsx`.
-
-As an admin, `/personal` searches in the browser and keeps the text out of the URL; the name opens the record. `/dev/patrones` shows `Tabla` and `Lista fija, sin búsqueda`.
-
-### Form pages
-
-Paths: `src/components/form-page.tsx`.
-
-As an admin, change a field in `/personal/nueva` or a member's page: on the member's page `Descartar cambios` shows and asks before discarding. `Volver`, the sidebar and the browser's back ask too. While saving, the submit button shows a spinner and every button is disabled; a save goes back. With the save held slow (`pnpm exec playwright-cli run-code` delaying `**/_serverFn/**`), click a sidebar link while it runs, coming from the list and from a fresh load: the link's page opens once loaded, never the form or the list again, and no spinner stays. For the save that ends on another record: load member B's page, reach member A's page from it by clicking (sidebar `Personal`, then A's name), hold A's save the same way, and jump back by history to B's (`history.go(-2)`, `Descartar cambios` when asked): B's page stays once the save ends. Reach A by clicking: with both pages opened by URL, the history jump is a full page load, which passes without the fix. Submit `/personal/nueva` empty: each error sits under its field, focus lands on the first one, and nothing shows above the form; an email already in use shows under `Correo`. A form's `Volver` and submit share one row at any width that fits them (a member's `Volver` and `Guardar` at 390 wide); at 390 an edited member's `Descartar cambios` and `Guardar` wrap under `Volver` only if they do not fit, with no sideways scroll; at 1440 the three share one row.
+A short, repeated or mistyped password says so under its own field; the eye shows what is typed; the right one lands on `/`.
 
 ### A UI component
 

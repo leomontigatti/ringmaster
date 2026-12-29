@@ -12,13 +12,6 @@ import { errorClass, log } from "#/lib/log.ts";
 
 const storageKey = "ringmaster-session-changed";
 
-let changing = false;
-
-/** Whether this tab is leaving for a new session: nothing may hold it back. */
-export function isSessionChanging(): boolean {
-  return changing;
-}
-
 export function isSignedInAs(
   result: { ok: true; viewer: { userId: string } } | { ok: false },
   userId: string,
@@ -27,7 +20,6 @@ export function isSignedInAs(
 }
 
 export function reloadForNewSession(): void {
-  changing = true;
   window.location.reload();
 }
 
@@ -37,7 +29,6 @@ export function startNewSession(path: string): void {
   } catch (error) {
     log.warn("session-change", "could not tell other tabs", { error: errorClass(error) });
   }
-  changing = true;
   window.location.assign(path);
 }
 

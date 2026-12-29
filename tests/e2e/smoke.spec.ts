@@ -1,11 +1,11 @@
 import { expect, type Page, test } from "@playwright/test";
 
-import { pickOption } from "./steps.test-support.ts";
+import { expectSignedInAs, pickOption } from "./steps.test-support.ts";
 import { visit, waitForHydration } from "./visit.test-support.ts";
 import { people, roles, storageStateOf } from "./world.test-support.ts";
 
 const sidebarLink = (page: Page, name: string) =>
-  page.locator("[data-sidebar=menu-button]").and(page.getByRole("link", { name }));
+  page.getByRole("navigation", { name: "Menú principal" }).getByRole("link", { name });
 
 // The app serves, each role is signed in and reaches the home page, and what
 // only an admin may do stays out of everyone else's reach.
@@ -18,10 +18,7 @@ for (const role of roles) {
       await visit(page, "/");
       await expect(page).toHaveURL(`${baseURL}/`);
       await expect(sidebarLink(page, "Inicio")).toBeVisible();
-      // The account menu at the end of the top bar names who is signed in.
-      await expect(
-        page.locator("header").getByRole("button", { name: people[role].name }),
-      ).toBeVisible();
+      await expectSignedInAs(page, people[role].name);
     });
   });
 }

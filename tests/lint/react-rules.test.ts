@@ -2,7 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { lintProbes, text } from "./lint.test-support.ts";
 
-// An effect lives only in a named hook in `src/hooks`, or in shadcn's own
+// An effect lives only in a named hook in `src/hooks`, or in the shared
 // components: `no-restricted-imports` in vite.config.ts, off for those two.
 
 const probes = lintProbes("react");
@@ -69,11 +69,11 @@ function Probe() {
   });
 
   const homes = [
-    probes.existing("src/hooks/use-mobile.ts"),
+    probes.existing("src/hooks/use-session-guard.ts"),
     probes.existing("src/components/ui/sidebar.tsx"),
   ];
 
-  it("allows effects in src/hooks and in shadcn's components", () => {
+  it("allows effects in src/hooks and in the shared parts", () => {
     expect(homes.map((file) => effectFindings(file).length)).toEqual([0, 0]);
   });
 });

@@ -57,8 +57,8 @@ Severity choices, each explained in `.fallowrc.json`:
 | look for reachable code with no test | `pnpm exec fallow health --coverage-gaps`              |
 
 `pnpm exec fallow dead-code` with no flags lists everything, inherited findings
-included. Expect scaffolding that has no user yet, such as shadcn components and the
-auth client; it stays until a feature uses it or it is deleted.
+included. Expect scaffolding that has no user yet, such as a
+shared helper; it stays until a feature uses it or it is deleted.
 
 ## Fallow Cloud
 

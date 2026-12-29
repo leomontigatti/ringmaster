@@ -4,6 +4,8 @@ export const minPasswordLength = 8;
 /** Clerk refuses a longer password. It counts UTF-8 bytes: "ñ" takes two, an emoji four. */
 const maxPasswordBytes = 72;
 
+export const passwordHint = "Entre 8 y 72 caracteres.";
+
 export function fitsMaxPasswordBytes(password: string) {
   return new TextEncoder().encode(password).length <= maxPasswordBytes;
 }

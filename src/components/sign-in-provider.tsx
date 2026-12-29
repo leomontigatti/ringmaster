@@ -4,7 +4,7 @@ import { createContext, useContext, useState } from "react";
 import type { ReactNode } from "react";
 
 import { Button } from "#/components/ui/button.tsx";
-import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
+import { CardPage } from "#/components/ui/card-page.tsx";
 import { startNewSession } from "#/lib/session-change.ts";
 import { signOutOfDev } from "#/server/sign-in.functions.ts";
 
@@ -55,7 +55,11 @@ export function ClerkSignIn(props: { returnTo: string }) {
   if (signedInOnArrival) {
     return <RefusedAccount />;
   }
-  return <SignIn routing="hash" forceRedirectUrl={props.returnTo} />;
+  return (
+    <main className="flex min-h-svh items-center justify-center bg-sidebar p-6">
+      <SignIn routing="hash" forceRedirectUrl={props.returnTo} />
+    </main>
+  );
 }
 
 function RefusedAccount() {
@@ -69,19 +73,16 @@ function RefusedAccount() {
   }
 
   return (
-    <Card className="w-full max-w-sm">
-      <CardHeader>
-        <CardTitle>Sin acceso a ringmaster</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+    <CardPage title="Sin acceso a ringmaster">
+      <div className="flex flex-col gap-4">
         <p className="text-sm">
           Tu cuenta no tiene acceso a ringmaster, o fue archivada. Cerrá la sesión para ingresar con
           otra cuenta.
         </p>
-        <Button type="button" disabled={pending} onClick={() => void handleSignOut()}>
+        <Button pending={pending} onClick={() => void handleSignOut()}>
           Cerrar sesión
         </Button>
-      </CardContent>
-    </Card>
+      </div>
+    </CardPage>
   );
 }

@@ -12,7 +12,7 @@ An ADR ends on a `Governs:` line naming the code it shapes, and the skill's
 ## Decisions
 
 - [ADR-0001: Application stack](./0001-stack.md) - TanStack Start on Vite+,
-  Drizzle, Clerk, shadcn/ui on Base UI; why each over its alternative.
+  Drizzle, Clerk, shared components on UI SDK; why each over its alternative.
 - [ADR-0002: The product is named ringmaster](./0002-product-named-ringmaster.md) -
   a scaffold from rubens' stack, without its domain.
 - [ADR-0008: ringmaster runs on Cloudflare Workers, one Durable Object per organization](./0008-cloudflare-workers-one-object-per-organization.md) -
