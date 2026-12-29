@@ -1,16 +1,14 @@
-import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useState } from "react";
-import type { FormEvent } from "react";
 import * as z from "zod";
 
 import { HydrationMark } from "#/components/hydration-mark.tsx";
-import { OptionSelect } from "#/components/option-select.tsx";
-import { ErrorAlert } from "#/components/admin-form.tsx";
-import { serverAnswer, shownPath } from "#/components/save-failure.ts";
+import { SaveForm } from "#/components/save-form.tsx";
 import { ClerkSignIn } from "#/components/sign-in-provider.tsx";
-import { Button } from "#/components/ui/button.tsx";
-import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
-import { Field, FieldLabel } from "#/components/ui/field.tsx";
+import { CardPage } from "#/components/ui/card-page.tsx";
+import { Field } from "#/components/ui/field.tsx";
+import { Select } from "#/components/ui/select.tsx";
+import { useSave } from "#/hooks/use-save.ts";
 import { returnPath } from "#/lib/return-path.ts";
 import { signInArrival } from "#/lib/sign-in-arrival.ts";
 import { rolesLabel } from "#/lib/staff.ts";
@@ -49,21 +47,16 @@ function SignIn() {
   const signIn = Route.useLoaderData();
   const returnTo = Route.useSearch().volver ?? "/";
   return (
-    <main className="flex min-h-svh items-center justify-center p-6">
+    <>
       {signIn.mode === "dev" ? (
-        <Card className="w-full max-w-sm">
-          <CardHeader>
-            <CardTitle>Ingresar a ringmaster</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <DevSignIn members={signIn.members} returnTo={returnTo} />
-          </CardContent>
-        </Card>
+        <CardPage title="Ingresar a ringmaster">
+          <DevSignIn members={signIn.members} returnTo={returnTo} />
+        </CardPage>
       ) : (
         <ClerkSignIn returnTo={returnTo} />
       )}
       <HydrationMark />
-    </main>
+    </>
   );
 }
 
@@ -75,36 +68,27 @@ function DevSignIn(props: {
   members: readonly { userId: string; name: string; roles: Parameters<typeof rolesLabel>[0] }[];
   returnTo: string;
 }) {
-  const router = useRouter();
   const [userId, setUserId] = useState(props.members[0]?.userId ?? "");
-  const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setPending(true);
-    setError(null);
-    const answer = await serverAnswer("dev-sign-in", shownPath(router), () =>
-      signInAsDevMember({ data: { userId } }),
-    );
-    setPending(false);
-    if (!answer) {
-      return;
-    }
-    if (!answer.ok) {
-      setError("No pudimos iniciar sesión. Probá de nuevo.");
-      return;
-    }
-    startNewSession(props.returnTo);
-  }
+  const { problems, isSaving, save } = useSave("dev-sign-in", {
+    notDevMode: { text: "Este servidor no usa el ingreso de desarrollo." },
+    unknownMember: { text: "Esa persona ya no está activa." },
+  });
 
   return (
-    <form method="post" className="flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
-      <ErrorAlert message={error} />
-      <Field>
-        <FieldLabel htmlFor="member">Miembro</FieldLabel>
-        <OptionSelect
-          id="member"
+    <SaveForm
+      problems={problems}
+      failedTitle="No pudimos iniciar sesión"
+      isSaving={isSaving}
+      submitLabel="Ingresar"
+      onSubmit={() =>
+        void save(
+          () => signInAsDevMember({ data: { userId } }),
+          () => startNewSession(props.returnTo),
+        )
+      }
+    >
+      <Field label="Miembro">
+        <Select
           value={userId}
           onValueChange={setUserId}
           options={props.members.map((member) => ({
@@ -113,9 +97,6 @@ function DevSignIn(props: {
           }))}
         />
       </Field>
-      <Button type="submit" disabled={pending || !userId}>
-        Ingresar
-      </Button>
-    </form>
+    </SaveForm>
   );
 }

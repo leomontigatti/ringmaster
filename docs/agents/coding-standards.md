@@ -231,6 +231,19 @@ and [ADR-0009](../adr/0009-staff-sign-in-through-clerk.md). The ADRs say why.
   objects: it is never edited, and a schema change adds a new one
   (`pnpm check:migrations`).
 
+## Components
+
+- **A control is a UI SDK component** from `src/components/ui/`: lint refuses a plain `<button>`,
+  `<input>`, `<select>` or `<textarea>`. A link that looks like a button is a `Button` with the
+  `Link` in `render`; one in another part's look is UI SDK's bare `Button` in that part's `render`.
+- **`src/components/ui/` and `src/theme.css` change only in stack** (`files-ui-sdk/` there), where
+  every project gets the change; `pnpm check:stack` names an edited one. For a part it lacks, read UI
+  SDK's `ui-sdk` skill, and ask before you add it.
+- **Every control has a name**: its `Field`'s label, its text, or an `aria-label` when it shows only
+  an icon. A new screen adds itself to `src/control-names.test.tsx`, which fails until it does.
+- **UI SDK is a beta**, pinned exactly ([ADR-0001](../adr/0001-stack.md)). Read a component's page in
+  `node_modules/@ui-sdk/react/docs/components/` before using it.
+
 ## React
 
 An effect lives in a named hook in `src/hooks`, never inline in a component or a
@@ -241,7 +254,7 @@ subscription, a timer, focus after a render the code cannot reach from a handler
 is a hook with a name that says what it is for, in `src/hooks`. The lint rule
 `no-restricted-imports` in `vite.config.ts` rejects `useEffect`, `useLayoutEffect`,
 `useInsertionEffect` and React's default and namespace imports, which reach them,
-everywhere but `src/hooks/` and shadcn's `src/components/ui/`. It takes no disable
+everywhere but `src/hooks/` and the shared `src/components/ui/`. It takes no disable
 comment.
 
 ## Stack notes

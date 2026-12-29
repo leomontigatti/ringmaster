@@ -56,8 +56,20 @@ const sqlAsText: Plugin = {
   },
 };
 
-// The modules that own a system boundary, the only ones a test mocks.
-const boundaryModules = { modules: ["#/organization/accounts.ts"] };
+// The modules that own a system boundary, the only ones a test mocks. A screen's test has
+// no server: its server functions are the network, with the modules they pull in from the
+// Worker's runtime, and the page's load and its styles are the browser's.
+const boundaryModules = {
+  modules: [
+    "#/lib/session-change.ts",
+    "#/organization/accounts.ts",
+    "#/server/account.functions.ts",
+    "#/server/sign-in.functions.ts",
+    "#/server/staff.functions.ts",
+    "#/server/with-organization.ts",
+    "#/styles.css?url",
+  ],
+};
 
 export default defineConfig({
   resolve: { tsconfigPaths: true },
@@ -86,50 +98,28 @@ export default defineConfig({
     ignorePatterns: ["dist/**", ".cloudflare/**", ".tanstack/**", ...vendoredSkills, ...generated],
     plugins: ["react", "import", "typescript", "unicorn", "oxc", "promise", "jsx-a11y", "vitest"],
     categories: { correctness: "off" },
-    // The style guide's mechanical rules: `@shadcn/lint`, and `ui` for what it
-    // does not cover. It reads the components and the theme from components.json.
     // `tests` holds the testing rules, which the test-code override turns on.
     jsPlugins: [
-      "@shadcn/lint",
-      "./scripts/oxlint-ui-plugin.mjs",
       "./scripts/oxlint-tests-plugin.mjs",
+      "./scripts/oxlint-ui-rules.mjs",
       "./scripts/oxlint-object-plugin.mjs",
       "@nkzw/oxlint-config/quality/index.js",
     ],
-    settings: {
-      shadcn: {
-        note: "A colour, radius or state comes from a token or a variant; className is for layout (docs/agents/style-guide.md). A new token or variant is a product decision: ask before adding one.",
-      },
-    },
     options: { typeAware: true, typeCheck: true, reportUnusedDisableDirectives: "error" },
     rules: {
       ...sharedRules,
       ...uiRules,
-      "shadcn/no-restyle": [
+      // One look and behaviour for every control, and the test that each has a name
+      // sees only UI SDK's parts (src/control-names.test.tsx).
+      "react/forbid-elements": [
         "error",
         {
-          allow: ["layout"],
-          // A card's content lays out its children; its padding stays the card's.
-          contracts: [{ pattern: "^CardContent$", allow: ["layout", "gap-*"] }],
+          forbid: ["button", "input", "select", "textarea"].map((element) => ({
+            element,
+            message: "use the UI SDK component in src/components/ui/",
+          })),
         },
       ],
-      "shadcn/no-raw-colors": "error",
-      "shadcn/no-arbitrary-values": "error",
-      "shadcn/no-unknown-classes": "error",
-      "shadcn/no-inline-styles": "error",
-      "shadcn/require-static-classes": "error",
-      "ui/alert-structure": "error",
-      "ui/create-names-thing": "error",
-      "ui/no-bare-label": "error",
-      "ui/no-menu-item-icon": "error",
-      "ui/no-raw-empty": "error",
-      "ui/no-raw-form": "error",
-      "ui/no-raw-form-element": "error",
-      "ui/no-raw-page-title": "error",
-      "ui/no-raw-table": "error",
-      "ui/no-status-column": "error",
-      "ui/use-archived-badge": "error",
-      "ui/use-option-select": "error",
       "no-restricted-imports": [
         "error",
         {
@@ -186,82 +176,33 @@ export default defineConfig({
         },
       },
       {
-        // The components own their look, so they style themselves (base-nova
-        // writes arbitrary values) and wrap the raw elements.
+        // The shared parts wrap the raw elements, hold their own effects, and are kept as
+        // `stack` publishes them.
         files: ["src/components/ui/**"],
         rules: {
-          "shadcn/no-restyle": "off",
-          "shadcn/no-arbitrary-values": "off",
-          "shadcn/require-static-classes": "off",
-          "ui/no-bare-label": "off",
-          "ui/no-raw-form-element": "off",
-          "ui/no-raw-table": "off",
-        },
-      },
-      {
-        // The two places a form is drawn, a page's and a dialog's, and the pages
-        // that are only their form, with no list to return to.
-        files: [
-          "src/components/form-page.tsx",
-          "src/components/form-dialog.tsx",
-          "src/routes/ingresar.tsx",
-          "src/routes/_app/cambiar-contrasena.tsx",
-          "**/*.test.tsx",
-        ],
-        rules: {
-          "ui/no-raw-form": "off",
-          "ui/no-uncontrolled-input": "off",
-        },
-      },
-      {
-        // The one home of an effect: a hook with a name. shadcn's own components keep theirs.
-        files: ["src/hooks/**", "src/components/ui/**"],
-        rules: {
+          "react/forbid-elements": "off",
           "no-restricted-imports": "off",
+          "typescript/consistent-type-assertions": "off",
+          "typescript/unbound-method": "off",
+          "quality/no-unknown-returns": "off",
+          "quality/no-unsafe-dictionary-type": "off",
+          "quality/no-known-value-widening": "off",
+          "react/set-state-in-effect": "off",
+          "react/refs": "off",
+          "react/immutability": "off",
+          "quality/no-array-filter-map": "off",
+          "react-hooks/exhaustive-deps": "off",
         },
       },
       {
-        // The select every form uses, which passes a default value through for
-        // the forms above that the browser submits.
-        files: ["src/components/option-select.tsx"],
-        rules: {
-          "ui/no-uncontrolled-input": "off",
-        },
+        // The one home of an effect: a hook with a name.
+        files: ["src/hooks/**"],
+        rules: { "no-restricted-imports": "off" },
       },
       {
         // The one place a date is written for a person.
         files: ["src/lib/dates.ts"],
-        rules: {
-          "ui/no-raw-date-format": "off",
-        },
-      },
-      {
-        // The one place a choice from a list is drawn, and the form kit's marked one.
-        files: ["src/components/option-select.tsx", "src/components/app-form.tsx"],
-        rules: {
-          "ui/use-option-select": "off",
-        },
-      },
-      {
-        // The one place an empty state is drawn.
-        files: ["src/components/empty-state.tsx"],
-        rules: {
-          "ui/no-raw-empty": "off",
-        },
-      },
-      {
-        // The one place a table is drawn.
-        files: ["src/components/data-table.tsx"],
-        rules: {
-          "ui/no-raw-table": "off",
-        },
-      },
-      {
-        // The one place a page's title is written.
-        files: ["src/components/page-header.tsx"],
-        rules: {
-          "ui/no-raw-page-title": "off",
-        },
+        rules: { "ui/no-raw-date-format": "off" },
       },
       {
         files: testFiles,
@@ -276,14 +217,6 @@ export default defineConfig({
         // The tests' shared support files: the mock rule, and the type rules of source code kept.
         files: ["src/test-support/**"],
         rules: { "tests/mock-only-boundaries": ["error", boundaryModules] },
-      },
-      {
-        // Tests render whatever they need.
-        files: ["**/*.test.tsx"],
-        rules: {
-          "shadcn/no-restyle": "off",
-          "ui/no-raw-form-element": "off",
-        },
       },
     ],
   },

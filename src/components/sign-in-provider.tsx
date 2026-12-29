@@ -1,10 +1,12 @@
 import { esUY } from "@clerk/localizations";
 import { ClerkProvider, SignIn, useAuth, useClerk } from "@clerk/react";
+import { useRouter } from "@tanstack/react-router";
 import { createContext, useContext, useState } from "react";
 import type { ReactNode } from "react";
 
+import { serverAnswer, shownPath } from "#/components/save-failure.ts";
 import { Button } from "#/components/ui/button.tsx";
-import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
+import { CardPage } from "#/components/ui/card-page.tsx";
 import { startNewSession } from "#/lib/session-change.ts";
 import { signOutOfDev } from "#/server/sign-in.functions.ts";
 
@@ -18,9 +20,19 @@ const SignOutContext = createContext<() => Promise<void>>(async () => {
   await signOutOfDev();
 });
 
-/** Ends the signed-in member's session, Clerk's or the dev sign-in's. */
+/** Ends the signed-in member's session, Clerk's or the dev sign-in's, or says in a toast that it could not. */
 export function useSignOut() {
-  return useContext(SignOutContext);
+  const router = useRouter();
+  const endSession = useContext(SignOutContext);
+  return async () => {
+    const ended = await serverAnswer("sign-out", shownPath(router), async () => {
+      await endSession();
+      return true;
+    });
+    if (ended) {
+      startNewSession("/ingresar");
+    }
+  };
 }
 
 export function SignInProvider(props: { config: SignInConfig; children: ReactNode }) {
@@ -55,7 +67,11 @@ export function ClerkSignIn(props: { returnTo: string }) {
   if (signedInOnArrival) {
     return <RefusedAccount />;
   }
-  return <SignIn routing="hash" forceRedirectUrl={props.returnTo} />;
+  return (
+    <main className="flex min-h-svh items-center justify-center bg-sidebar p-6">
+      <SignIn routing="hash" forceRedirectUrl={props.returnTo} />
+    </main>
+  );
 }
 
 function RefusedAccount() {
@@ -65,23 +81,20 @@ function RefusedAccount() {
   async function handleSignOut() {
     setPending(true);
     await signOut();
-    startNewSession("/ingresar");
+    setPending(false);
   }
 
   return (
-    <Card className="w-full max-w-sm">
-      <CardHeader>
-        <CardTitle>Sin acceso a ringmaster</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+    <CardPage title="Sin acceso a ringmaster">
+      <div className="flex flex-col gap-4">
         <p className="text-sm">
           Tu cuenta no tiene acceso a ringmaster, o fue archivada. Cerrá la sesión para ingresar con
           otra cuenta.
         </p>
-        <Button type="button" disabled={pending} onClick={() => void handleSignOut()}>
+        <Button pending={pending} onClick={() => void handleSignOut()}>
           Cerrar sesión
         </Button>
-      </CardContent>
-    </Card>
+      </div>
+    </CardPage>
   );
 }

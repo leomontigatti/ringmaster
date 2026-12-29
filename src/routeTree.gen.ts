@@ -12,12 +12,12 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as IngresarRouteImport } from './routes/ingresar'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AppSplatRouteImport } from './routes/_app/$'
 import { Route as AppCambiarContrasenaRouteImport } from './routes/_app/cambiar-contrasena'
+import { Route as ApiSplatRouteImport } from './routes/api/$'
 import { Route as ApiSetupRouteImport } from './routes/api/setup'
-import { Route as AppDevPatronesRouteImport } from './routes/_app/dev/patrones'
 import { Route as AppPersonalIndexRouteImport } from './routes/_app/personal/index'
 import { Route as AppPersonalMemberIdRouteImport } from './routes/_app/personal/$memberId'
-import { Route as AppPersonalNuevaRouteImport } from './routes/_app/personal/nueva'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -33,20 +33,25 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSplatRoute = AppSplatRouteImport.update({
+  id: '/$',
+  path: '/$',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppCambiarContrasenaRoute = AppCambiarContrasenaRouteImport.update({
   id: '/cambiar-contrasena',
   path: '/cambiar-contrasena',
   getParentRoute: () => AppRoute,
 } as any)
+const ApiSplatRoute = ApiSplatRouteImport.update({
+  id: '/api/$',
+  path: '/api/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiSetupRoute = ApiSetupRouteImport.update({
   id: '/api/setup',
   path: '/api/setup',
   getParentRoute: () => rootRouteImport,
-} as any)
-const AppDevPatronesRoute = AppDevPatronesRouteImport.update({
-  id: '/dev/patrones',
-  path: '/dev/patrones',
-  getParentRoute: () => AppRoute,
 } as any)
 const AppPersonalIndexRoute = AppPersonalIndexRouteImport.update({
   id: '/personal/',
@@ -58,42 +63,37 @@ const AppPersonalMemberIdRoute = AppPersonalMemberIdRouteImport.update({
   path: '/personal/$memberId',
   getParentRoute: () => AppRoute,
 } as any)
-const AppPersonalNuevaRoute = AppPersonalNuevaRouteImport.update({
-  id: '/personal/nueva',
-  path: '/personal/nueva',
-  getParentRoute: () => AppRoute,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/ingresar': typeof IngresarRoute
+  '/$': typeof AppSplatRoute
   '/cambiar-contrasena': typeof AppCambiarContrasenaRoute
+  '/api/$': typeof ApiSplatRoute
   '/api/setup': typeof ApiSetupRoute
-  '/dev/patrones': typeof AppDevPatronesRoute
   '/personal/$memberId': typeof AppPersonalMemberIdRoute
-  '/personal/nueva': typeof AppPersonalNuevaRoute
   '/personal/': typeof AppPersonalIndexRoute
 }
 export interface FileRoutesByTo {
   '/ingresar': typeof IngresarRoute
+  '/$': typeof AppSplatRoute
   '/cambiar-contrasena': typeof AppCambiarContrasenaRoute
+  '/api/$': typeof ApiSplatRoute
   '/api/setup': typeof ApiSetupRoute
   '/': typeof AppIndexRoute
-  '/dev/patrones': typeof AppDevPatronesRoute
   '/personal/$memberId': typeof AppPersonalMemberIdRoute
-  '/personal/nueva': typeof AppPersonalNuevaRoute
   '/personal': typeof AppPersonalIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
   '/ingresar': typeof IngresarRoute
+  '/_app/$': typeof AppSplatRoute
   '/_app/cambiar-contrasena': typeof AppCambiarContrasenaRoute
+  '/api/$': typeof ApiSplatRoute
   '/api/setup': typeof ApiSetupRoute
   '/_app/': typeof AppIndexRoute
-  '/_app/dev/patrones': typeof AppDevPatronesRoute
   '/_app/personal/$memberId': typeof AppPersonalMemberIdRoute
-  '/_app/personal/nueva': typeof AppPersonalNuevaRoute
   '/_app/personal/': typeof AppPersonalIndexRoute
 }
 export interface FileRouteTypes {
@@ -101,38 +101,39 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/ingresar'
+    | '/$'
     | '/cambiar-contrasena'
+    | '/api/$'
     | '/api/setup'
-    | '/dev/patrones'
     | '/personal/$memberId'
-    | '/personal/nueva'
     | '/personal/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/ingresar'
+    | '/$'
     | '/cambiar-contrasena'
+    | '/api/$'
     | '/api/setup'
     | '/'
-    | '/dev/patrones'
     | '/personal/$memberId'
-    | '/personal/nueva'
     | '/personal'
   id:
     | '__root__'
     | '/_app'
     | '/ingresar'
+    | '/_app/$'
     | '/_app/cambiar-contrasena'
+    | '/api/$'
     | '/api/setup'
     | '/_app/'
-    | '/_app/dev/patrones'
     | '/_app/personal/$memberId'
-    | '/_app/personal/nueva'
     | '/_app/personal/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   IngresarRoute: typeof IngresarRoute
+  ApiSplatRoute: typeof ApiSplatRoute
   ApiSetupRoute: typeof ApiSetupRoute
 }
 
@@ -159,6 +160,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/$': {
+      id: '/_app/$'
+      path: '/$'
+      fullPath: '/$'
+      preLoaderRoute: typeof AppSplatRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/cambiar-contrasena': {
       id: '/_app/cambiar-contrasena'
       path: '/cambiar-contrasena'
@@ -166,19 +174,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppCambiarContrasenaRouteImport
       parentRoute: typeof AppRoute
     }
+    '/api/$': {
+      id: '/api/$'
+      path: '/api/$'
+      fullPath: '/api/$'
+      preLoaderRoute: typeof ApiSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/setup': {
       id: '/api/setup'
       path: '/api/setup'
       fullPath: '/api/setup'
       preLoaderRoute: typeof ApiSetupRouteImport
       parentRoute: typeof rootRouteImport
-    }
-    '/_app/dev/patrones': {
-      id: '/_app/dev/patrones'
-      path: '/dev/patrones'
-      fullPath: '/dev/patrones'
-      preLoaderRoute: typeof AppDevPatronesRouteImport
-      parentRoute: typeof AppRoute
     }
     '/_app/personal/': {
       id: '/_app/personal/'
@@ -194,31 +202,22 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPersonalMemberIdRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/personal/nueva': {
-      id: '/_app/personal/nueva'
-      path: '/personal/nueva'
-      fullPath: '/personal/nueva'
-      preLoaderRoute: typeof AppPersonalNuevaRouteImport
-      parentRoute: typeof AppRoute
-    }
   }
 }
 
 interface AppRouteChildren {
+  AppSplatRoute: typeof AppSplatRoute
   AppCambiarContrasenaRoute: typeof AppCambiarContrasenaRoute
   AppIndexRoute: typeof AppIndexRoute
-  AppDevPatronesRoute: typeof AppDevPatronesRoute
   AppPersonalMemberIdRoute: typeof AppPersonalMemberIdRoute
-  AppPersonalNuevaRoute: typeof AppPersonalNuevaRoute
   AppPersonalIndexRoute: typeof AppPersonalIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppSplatRoute: AppSplatRoute,
   AppCambiarContrasenaRoute: AppCambiarContrasenaRoute,
   AppIndexRoute: AppIndexRoute,
-  AppDevPatronesRoute: AppDevPatronesRoute,
   AppPersonalMemberIdRoute: AppPersonalMemberIdRoute,
-  AppPersonalNuevaRoute: AppPersonalNuevaRoute,
   AppPersonalIndexRoute: AppPersonalIndexRoute,
 }
 
@@ -227,6 +226,7 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   IngresarRoute: IngresarRoute,
+  ApiSplatRoute: ApiSplatRoute,
   ApiSetupRoute: ApiSetupRoute,
 }
 export const routeTree = rootRouteImport

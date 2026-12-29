@@ -86,8 +86,8 @@ organization.
   authorizes through `as()` with its requirement
   ([ADR-0008](../adr/0008-cloudflare-workers-one-object-per-organization.md)).
 - **Interface.** A new component, variant or token is checked against what `src/components/`
-  already has: lint catches a restyle or an off-theme class, not a second component doing the
-  job of an existing one ([style-guide.md](./style-guide.md)).
+  already has: lint does not catch a second component doing the job of an existing one, nor a
+  restyle ([style-guide.md](./style-guide.md)).
 - **Docs.** The documentation rules are [workflows.md](./workflows.md#documentation).
 
 ## One-way doors
