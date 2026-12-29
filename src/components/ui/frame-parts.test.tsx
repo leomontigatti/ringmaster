@@ -167,14 +167,12 @@ test("on a record, the links to its list are not marked as the page that is open
   const root = createRootRoute();
   const record = createRoute({
     getParentRoute: () => root,
-    path: "/clientes/$id",
-    component: () => (
-      <TopBar parents={[{ label: "Clientes", to: "/clientes" as never }]} title="Ana Prueba" />
-    ),
+    path: "/$id",
+    component: () => <TopBar parents={[{ label: "Clientes", to: "/" }]} title="Ana Prueba" />,
   });
   const router = createRouter({
     routeTree: root.addChildren([record]),
-    history: createMemoryHistory({ initialEntries: ["/clientes/1"] }),
+    history: createMemoryHistory({ initialEntries: ["/1"] }),
   });
   render(<RouterProvider router={router as never} />);
   await screen.findByRole("heading", { name: "Ana Prueba" });
