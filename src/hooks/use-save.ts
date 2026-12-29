@@ -1,5 +1,5 @@
 import { useRouter } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { answerOrNull, failedText, shownPath } from "#/components/save-failure.ts";
 
@@ -22,13 +22,20 @@ export function useSave<Reason extends string>(tag: string, refusals: Refusals<R
   const router = useRouter();
   const [problems, setProblems] = useState<Problems>(new Map());
   const [isSaving, setSaving] = useState(false);
+  const isOpen = useRef(false);
+  useEffect(() => {
+    isOpen.current = true;
+    return () => {
+      isOpen.current = false;
+    };
+  }, []);
 
   async function save<Answer extends { ok: true } | { ok: false; reason: Reason }>(
     call: () => Promise<Answer>,
     done: (answer: Answer & { ok: true }, isHere: () => boolean) => void | Promise<void>,
   ) {
     const { pathname } = router.state.location;
-    const isHere = () => router.state.location.pathname === pathname;
+    const isHere = () => isOpen.current && router.state.location.pathname === pathname;
     setSaving(true);
     setProblems(new Map());
     const answer = await answerOrNull(tag, shownPath(router), call);

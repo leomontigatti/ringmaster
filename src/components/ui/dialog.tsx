@@ -31,15 +31,9 @@ import { asksBeforeUnload } from "#/lib/leaving.ts";
 
 // A form over the page it was opened from. Look: shadcn/ui's dialog (MIT, LICENSE-shadcn-ui.txt).
 
-interface Question {
-  discard: () => void;
-  /** Called on going back to the form, for what waits on the answer. */
-  onKeep?: () => void;
-}
-
 const QuestionContext = createContext<{
   /** Asked in place of the form; `discard` is what was asked for. */
-  question: Question | null;
+  question: { discard: () => void } | null;
   keepEditing: () => void;
   isSaving: boolean;
 } | null>(null);
@@ -56,7 +50,7 @@ export function Dialog(props: {
 }) {
   const { onOpenChange } = props;
   const [forms, setForms] = useState<ReadonlyMap<string, DialogFormState>>(new Map());
-  const [question, setQuestion] = useState<(Question & { id: string }) | null>(null);
+  const [question, setQuestion] = useState<{ id: string; discard: () => void } | null>(null);
   const isSaving = [...forms.values()].some((form) => form.isSaving);
   const changed = [...forms].find(([, form]) => form.isChanged)?.[0];
   const router = useRouter({ warn: false });
@@ -77,19 +71,17 @@ export function Dialog(props: {
     }
   }, []);
   const focused = useRef<Element | null>(null);
-  const ask = useCallback((id: string, discard: () => void, onKeep?: () => void) => {
+  const ask = useCallback((id: string, discard: () => void) => {
     // Read before the form hides, which takes the focus from it.
     focused.current = document.activeElement;
-    setQuestion({ id, discard, onKeep });
+    setQuestion({ id, discard });
   }, []);
-  const onKeep = question?.onKeep;
   const keepEditing = useCallback(() => {
     flushSync(() => setQuestion(null));
-    onKeep?.();
     if (focused.current instanceof HTMLElement) {
       focused.current.focus();
     }
-  }, [onKeep]);
+  }, []);
   const formContext = useMemo(() => ({ report, ask }), [report, ask]);
   const questionContext = useMemo(
     () => ({ question, keepEditing, isSaving }),
@@ -123,15 +115,11 @@ export function Dialog(props: {
         {/* A test may draw a dialog with no router around it. */}
         {router && props.open && changed !== undefined && !isSaving && (
           <AskOnLeaving
-            ask={(discard, onKeep) =>
-              ask(
-                changed,
-                () => {
-                  onOpenChange(false);
-                  discard();
-                },
-                onKeep,
-              )
+            ask={(leave) =>
+              ask(changed, () => {
+                onOpenChange(false);
+                leave();
+              })
             }
           />
         )}
@@ -140,36 +128,56 @@ export function Dialog(props: {
   );
 }
 
-/** While it is there, leaving the page asks first: a link, the browser's back, or closing the tab. */
-function AskOnLeaving(props: { ask: (discard: () => void, onKeep: () => void) => void }) {
-  const { ask } = props;
+/** The open dialogs that ask, the one on top last: only its question can be answered. */
+const asking: ((leave: () => void) => void)[] = [];
+
+/**
+ * While it is there, leaving the page asks first: a link, the browser's back, or closing the tab. The
+ * page stays at once, and `Descartar` leaves it again, so no navigation waits on an answer.
+ */
+function AskOnLeaving({ ask }: { ask: (leave: () => void) => void }) {
+  const { history, navigate } = useRouter();
+  const latest = useRef(ask);
   const isHere = useRef(false);
   useEffect(() => {
+    latest.current = ask;
+  }, [ask]);
+  useEffect(() => {
+    const askLatest = (leave: () => void) => latest.current(leave);
     isHere.current = true;
+    asking.push(askLatest);
     return () => {
       isHere.current = false;
+      asking.splice(asking.indexOf(askLatest), 1);
     };
   }, []);
-  /** Stays on the page: the answer to what an earlier question was about. */
-  const stay = useRef<(() => void) | null>(null);
   useBlocker({
     enableBeforeUnload: asksBeforeUnload,
-    shouldBlockFn: async ({ current, next }) => {
-      // A save closes the dialog and goes on to the record at once: let React close it first.
-      await new Promise((resolve) => {
-        setTimeout(resolve);
-      });
+    shouldBlockFn: async ({ action, current, next }) => {
+      if (action === "PUSH" || action === "REPLACE") {
+        // A save closes the dialog and goes on to the record at once: let React close it first.
+        await new Promise((resolve) => {
+          setTimeout(resolve);
+        });
+      }
       if (!isHere.current || current.pathname === next.pathname) {
         return false;
       }
-      stay.current?.();
-      return new Promise<boolean>((resolve) => {
-        stay.current = () => resolve(true);
-        ask(
-          () => resolve(false),
-          () => resolve(true),
-        );
+      asking.at(-1)?.(() => {
+        if (action === "BACK") {
+          history.back({ ignoreBlocker: true });
+        } else if (action === "FORWARD") {
+          history.forward({ ignoreBlocker: true });
+        } else {
+          void navigate({
+            to: next.pathname as never,
+            search: next.search as never,
+            replace: action === "REPLACE",
+            ignoreBlocker: true,
+          });
+        }
       });
+      return true;
     },
   });
   return null;

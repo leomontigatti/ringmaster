@@ -159,9 +159,10 @@ describe("leaving while a person is created", () => {
     press("Crear persona");
     await waitFor(() => expect(server.addStaffMember).toHaveBeenCalled());
     await act(() => router.navigate({ to: "/" }));
+    await act(() => router.navigate({ to: "/personal" }));
     await act(async () => finish());
 
-    expect(router.state.location.pathname).toBe("/");
+    expect(router.state.location.pathname).toBe("/personal");
     expect(server.getMember).not.toHaveBeenCalled();
   });
 });
