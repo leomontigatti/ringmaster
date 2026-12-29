@@ -141,8 +141,8 @@ describe("a new person", () => {
   });
 });
 
-describe("leaving while a person is created", () => {
-  it("stays on the page gone to", async () => {
+describe("a person being created", () => {
+  it("cannot be left until it is known whether it was, and then opens", async () => {
     const router = await open("/personal");
     press("Nueva persona");
     await screen.findByRole("dialog");
@@ -158,12 +158,17 @@ describe("leaving while a person is created", () => {
     );
     press("Crear persona");
     await waitFor(() => expect(server.addStaffMember).toHaveBeenCalled());
-    await act(() => router.navigate({ to: "/" }));
-    await act(() => router.navigate({ to: "/personal" }));
+    void router.navigate({ to: "/" });
+    await act(
+      () =>
+        new Promise((resolve) => {
+          setTimeout(resolve, 50);
+        }),
+    );
+    expect(router.state.location.pathname).toBe("/personal");
     await act(async () => finish());
 
-    expect(router.state.location.pathname).toBe("/personal");
-    expect(server.getMember).not.toHaveBeenCalled();
+    await waitFor(() => expect(router.state.location.pathname).toBe("/personal/rita"));
   });
 });
 
