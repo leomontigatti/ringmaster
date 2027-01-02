@@ -240,9 +240,11 @@ test("a filter that hides while it is off shows the rest once picked", async () 
 });
 
 test("while a server searches, the list says nothing of what it finds", () => {
-  const asking = { icon: UsersIcon, columns, rows: [], isEmpty: false };
+  const pager = { page: 1, pageCount: 2, total: 30, onPageChange: () => {} };
+  const asking = { icon: UsersIcon, columns, rows: [], isEmpty: false, pager };
   const { rerender } = render(<DataTable {...asking} instead={null} />);
   expect(screen.queryByText("Sin resultados")).toBeNull();
+  expect(screen.queryByText(/registros/)).toBeNull();
   rerender(<DataTable {...asking} instead="No pudimos buscar." />);
   expect(screen.getByText("No pudimos buscar.")).toBeTruthy();
   expect(screen.queryByText("Sin resultados")).toBeNull();

@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { ArrowDownIcon } from "lucide-react";
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import { Badge } from "#/components/ui/badge.tsx";
@@ -255,9 +255,10 @@ export function Chat(props: {
     place?.below ?? false,
   );
   const label = "Ir al último mensaje";
-  // What a router's scroll restoration knows it by: a place kept for another chat, or for this one
-  // before something arrived, is not put back over the newest or the linked message.
-  const restorationId = `${useId()}:${props.messages.at(-1)?.id ?? ""}`;
+  // What a router's scroll restoration knows it by, the same when the browser's Back brings this chat
+  // again: a place kept for another chat, or for this one before something arrived, is not put back
+  // over the newest or the linked message. Ids have to differ between chats for that.
+  const restorationId = `chat:${props.openAt ?? ""}:${props.messages.at(-1)?.id ?? ""}`;
   return (
     <>
       <div className="relative min-h-0 flex-1">

@@ -101,7 +101,9 @@ export function DataTable<Row extends { id: string }>(
           <Rows {...props} />
         </div>
       )}
-      {pager && (!inCard || pager.pageCount > 1) && <Footer shown={rows.length} {...pager} />}
+      {pager && props.instead === undefined && (!inCard || pager.pageCount > 1) && (
+        <Footer shown={rows.length} {...pager} />
+      )}
     </div>
   );
 }
