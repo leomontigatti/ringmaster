@@ -250,15 +250,17 @@ test("a chat opened at a message has it in the middle, and stays there as others
   all.mockRestore();
 });
 
-test("a router finds the same chat again after it left, and no other", () => {
+test("a router finds a chat again only with the same messages", () => {
   const knownBy = (messages: { id: number; fromMe: boolean }[]) => {
     const { unmount } = render(chat(messages));
     const id = region().getAttribute("data-scroll-restoration-id");
     unmount();
     return id;
   };
-  const first = knownBy(theirs(1, 2));
-  expect(knownBy(theirs(1, 2))).toBe(first);
+  const first = knownBy(theirs(2, 3));
+  expect(knownBy(theirs(2, 3))).toBe(first);
+  expect(knownBy(theirs(2, 3, 4))).not.toBe(first);
+  // Its earlier messages were loaded then, and are not now.
   expect(knownBy(theirs(1, 2, 3))).not.toBe(first);
   expect(knownBy(theirs(7))).not.toBe(first);
 });

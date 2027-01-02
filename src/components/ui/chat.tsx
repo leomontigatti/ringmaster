@@ -256,9 +256,10 @@ export function Chat(props: {
   );
   const label = "Ir al último mensaje";
   // What a router's scroll restoration knows it by, the same when the browser's Back brings this chat
-  // again: a place kept for another chat, or for this one before something arrived, is not put back
-  // over the newest or the linked message. Ids have to differ between chats for that.
-  const restorationId = `chat:${props.openAt ?? ""}:${props.messages.at(-1)?.id ?? ""}`;
+  // again: a place kept for another chat, or for this one with other messages above or below, is not
+  // put back over the newest or the linked message. Ids have to differ between chats for that.
+  const ends = [props.messages.at(0)?.id, props.messages.at(-1)?.id];
+  const restorationId = ["chat", props.openAt, ...ends].join(":");
   return (
     <>
       <div className="relative min-h-0 flex-1">
