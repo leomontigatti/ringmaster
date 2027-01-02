@@ -30,4 +30,4 @@ concurrency:
 
 jobs:
   ci:
-    uses: leomontigatti/stack/.github/workflows/project-ci.yml@cc5ef703a0bafac59bbfbbc4509a11481195c52f # v0.16.1
+    uses: leomontigatti/stack/.github/workflows/project-ci.yml@3f5e34d69923714c3aedd389414c2dddccdad4a2 # v0.20.0
