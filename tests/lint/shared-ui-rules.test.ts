@@ -16,11 +16,20 @@ describe("shared UI lint rules", { timeout: 30_000 }, () => {
     `import { Input } from "#/components/ui/input.tsx";\n\nexport const Name = () => <Input defaultValue="Ana" />;\n`,
   );
 
-  it("reject an uncontrolled input: a form's values live in useAppForm", () => {
+  it("reject an uncontrolled input: a form's values live in its state", () => {
     const found = lint(uncontrolledProbe).filter((d) => d.code.includes("no-uncontrolled-input"));
 
     expect(found).toHaveLength(1);
-    expect(found.map(text).join()).toContain("useAppForm");
+    expect(found.map(text).join()).toContain("useDialogForm");
+  });
+
+  const tabularProbe = probe(
+    "tabular.tsx",
+    `export const count = "text-sm tabular-nums md:tabular-nums normal-nums";\n`,
+  );
+
+  it("reject digits of one width, at any variant", () => {
+    expect(codes(tabularProbe).filter((code) => code.includes("no-tabular-nums"))).toHaveLength(2);
   });
 
   const formValidatesProbe = probe(

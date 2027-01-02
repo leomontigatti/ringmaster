@@ -209,7 +209,7 @@ const noUncontrolledInput = {
     },
     messages: {
       input:
-        "Hold the field's value in state, in a form with useAppForm: the form then knows what changed, so discarding changes and the question before leaving work.",
+        "Hold the field's value in state, in a form whose dialog has useDialogForm: it then knows what changed, so discarding changes and the question before leaving work.",
     },
     schema: [],
   },
@@ -344,9 +344,9 @@ const KEY_PROPS = /^onKey(Down|Up|Press)(Capture)?$/;
 const noKeyHandler = {
   meta: {
     type: "problem",
-    docs: { description: "The keyboard is Tab and what the browser and Base UI give a control." },
+    docs: { description: "The keyboard is Tab and what the browser and UI SDK give a control." },
     messages: {
-      key: "`{{name}}` is a key handler of our own: the keyboard is Tab and what the browser and Base UI give a control, and a shortcut is the owner's decision, not part of another change (docs/agents/coding-standards.md).",
+      key: "`{{name}}` is a key handler of our own: the keyboard is Tab and what the browser and UI SDK give a control, and a shortcut is the owner's decision, not part of another change (docs/agents/coding-standards.md).",
     },
     schema: [],
   },
@@ -547,6 +547,13 @@ const noConditionalOverlay = {
   },
 };
 
+const noTabularNums = classRule({
+  description: "Numbers keep the font's own proportional digits.",
+  message:
+    "`{{base}}` gives every digit the same width: numbers here are proportional, the font's own, and a column of amounts lines up by aligning right (docs/agents/ui-guide.md, Look).",
+  offends: (base) => base === "tabular-nums",
+});
+
 export const sharedUiRules = {
   "focus-visible": focusVisible,
   "no-conditional-exit-content": noConditionalExitContent,
@@ -555,6 +562,7 @@ export const sharedUiRules = {
   "no-key-handler": noKeyHandler,
   "no-native-date-input": noNativeDateInput,
   "no-raw-date-format": noRawDateFormat,
+  "no-tabular-nums": noTabularNums,
   "no-uncontrolled-input": noUncontrolledInput,
   "require-no-validate": requireNoValidate,
   "require-post-method": requirePostMethod,

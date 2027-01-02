@@ -291,6 +291,7 @@ export const uiRules = {
   "ui/no-key-handler": "error",
   "ui/no-native-date-input": "error",
   "ui/no-raw-date-format": "error",
+  "ui/no-tabular-nums": "error",
   "ui/no-uncontrolled-input": "error",
   "ui/require-no-validate": "error",
   "ui/require-post-method": "error",
@@ -304,6 +305,7 @@ export const copiedUiRules = {
   "ui/focus-visible": "off",
   "ui/no-key-handler": "off",
   "ui/no-raw-date-format": "off",
+  "ui/no-tabular-nums": "off",
   "ui/no-uncontrolled-input": "off",
 } satisfies RuleSettings;
 
@@ -314,4 +316,5 @@ export const ruleSourceFiles = ["scripts/**", "tests/lint/*.ts"];
 export const ruleSourceRules = {
   "ui/focus-visible": "off",
   "ui/no-em-dash": "off",
+  "ui/no-tabular-nums": "off",
 } satisfies RuleSettings;

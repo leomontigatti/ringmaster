@@ -38,7 +38,7 @@ in the project that needs it and moves here when a second one wants it.
   states, never the brand. A state looks the same on a badge, an alert and a toast, and its text keeps
   4.5:1 on its tint, light and dark.
 - **Focus is a grey ring, for the keyboard only** (`ui/focus-visible`): a click focuses too.
-- **Digits keep the font's own widths**, in amounts, tables and timers alike: never `tabular-nums`.
+- **Digits keep the font's own widths**, in amounts, tables and timers alike: never `tabular-nums` (`ui/no-tabular-nums`).
   A column of amounts lines up by aligning right.
 - **Icons are `lucide`** with a stroke of 1.5, set once, sized by the component that holds them. A brand's own
   mark is the exception, where it stands for that brand.
@@ -231,8 +231,10 @@ someone does next. These states look the same in every project; a project lists 
   icon, `Mensaje eliminado`, and nothing of what it said.
 - **A photo and a voice note are in the chat, in place**: a press shows the photo whole, over the
   page, and a voice note plays in its side's bubble, one at a time. A file opens in a tab of its own.
+  One the project does not keep is asked for only at a press: `Ver foto` gives way to the photo.
 - **A day starts with a separator**: `Hoy`, `Ayer`, the weekday within the week, else the date. The day
   of what is at the top stays there while the chat scrolls.
+- **A link to one message opens the chat at it**, in the middle of the view and ringed.
 - **The chat scrolls with no scrollbar**, fading at an edge with more past it. What the reader is at
   stays put whatever arrives; a button goes back to the newest message, with the count of the
   contact's messages that came meanwhile.
@@ -244,3 +246,5 @@ someone does next. These states look the same in every project; a project lists 
   attaching on the left; on the right the microphone, whose place the send button takes once there is
   text or a file. While recording, the box shows the time, with discarding on the left and sending on
   the right. Enter sends and Shift+Enter adds a line; by touch, Enter only adds a line.
+- **An answer already written is offered in the empty box**, in grey over where one types: Tab or its
+  `Usar` button puts it in, to read and change before it goes.

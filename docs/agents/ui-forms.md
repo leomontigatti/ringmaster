@@ -24,11 +24,14 @@ two fit the project's own [style-guide.md](style-guide.md).
   back or a closed tab. With nothing changed it closes at once, and while it saves nothing closes it
   or leaves the page.
 - **While it saves its fields cannot change**, so what is saved is what was written.
+- **A save always ends**, in a dialog or on a page. With no answer after 30 seconds it no longer
+  counts as saving: the form unlocks with what was typed and can be closed, and a `warning` alert says it
+  may have been saved and to check before trying again, since a second try could create it twice.
 - **A question asked from it replaces its content**, never a second dialog over it, and `Cancelar`
   goes back to the form as it was left. A record created on the way, such as a quote's new customer,
   does the same.
 - **A save closes it**, the page behind shows the change, and focus goes back to what opened it, or to
-  the card's title when that is gone. A create whose record has a page of its own opens that page.
+  the control nearest to it when that is gone. A create whose record has a page of its own opens that page.
 
 ## Form pages
 
@@ -63,6 +66,9 @@ two fit the project's own [style-guide.md](style-guide.md).
   it ends, never a fixed position. A number that is not Argentine reads with its country code.
 - **A date is typed `dd/mm/aaaa` and a time `HH:mm`**, never in the browser's own control
   (`ui/no-native-date-input`), drawn in its language and clock.
+- **The browser fills in only the user's own data**: their name, email, phone and password carry the
+  matching `autoComplete`. A field about someone else, such as a customer's phone, has it `off`, or the
+  browser offers the user's own. Pasting always works.
 - **A password is hidden as typed**, with an eye that shows it and no strength meter.
 - **A few fixed options are picked in place**, as checkboxes; a longer list is a select that opens below
   the field. A checkbox is for a value saved with the form, a switch for a setting that takes effect at
